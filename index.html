@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rental Compliance — California Residential Habitability Inspections</title>
+<meta name="description" content="Fast, documented California Civil Code § 1941.1 residential habitability inspections with timestamped photo reports for landlords and property managers.">
+<style>
+  :root {
+    --primary: #0f4c81;
+    --primary-dark: #093256;
+    --accent: #10b981;
+    --accent-dark: #059669;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { background: var(--primary-dark); color: #fff; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
+  .brand-badge { background: var(--accent); color: #fff; font-weight: 800; padding: 7px 11px; border-radius: 7px; font-size: 15px; }
+  .brand h1 { margin: 0; font-size: 19px; }
+  .brand small { display: block; color: #cbd5e1; font-size: 11px; }
+  nav { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  nav a { color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600; }
+  nav a:hover { color: #fff; }
+  .nav-cta { background: rgba(255,255,255,0.14); padding: 8px 14px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.25); color: #fff; }
+  .hero { background: linear-gradient(135deg, #093256 0%, #0f4c81 100%); color: #fff; padding: 48px 20px; text-align: center; }
+  .hero h2 { margin: 0 auto 12px; max-width: 760px; font-size: 32px; line-height: 1.2; }
+  .hero p { margin: 0 auto 24px; max-width: 660px; color: #e2e8f0; font-size: 16px; }
+  .hero-badges { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
+  .hero-badges span { background: rgba(255,255,255,0.12); padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); }
+  .container { max-width: 1040px; margin: 0 auto; padding: 32px 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-bottom: 32px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
+  .card h3 { margin-top: 0; color: var(--primary-dark); font-size: 17px; }
+  label { display: block; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+  .clickwrap-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin: 16px 0; }
+  .terms-scroll { max-height: 115px; overflow-y: auto; font-size: 12px; color: #334155; background: #fff; padding: 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; line-height: 1.45; }
+  .checkbox-row { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; font-weight: 600; cursor: pointer; text-transform: none; letter-spacing: 0; }
+  .checkbox-row input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
+  .btn { background: var(--accent); color: #fff; border: none; padding: 13px 22px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+  .btn:hover { background: var(--accent-dark); }
+  .notice { display: none; background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 14px; border-radius: 8px; font-size: 14px; font-weight: 600; margin-top: 14px; }
+  .notice.show { display: block; }
+  footer { background: #0f172a; color: #cbd5e1; padding: 28px 20px; text-align: center; font-size: 12px; margin-top: 40px; }
+  footer a { color: #34d399; text-decoration: none; margin: 0 8px; }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html" class="brand">
+    <div class="brand-badge">RC</div>
+    <div>
+      <h1>Rental Compliance</h1>
+      <small>California Habitability Inspection &amp; Documentation</small>
+    </div>
+  </a>
+  <nav>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#order">Order Inspection</a>
+    <a href="terms.html">Terms of Use</a>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="https://app.rentalcompliance.com" class="nav-cta">Inspector / Admin Login →</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h2>Documented California Habitability Compliance — Delivered Fast.</h2>
+  <p>Standardized 10-point CA Civil Code § 1941.1 visual walk-throughs with GPS-stamped photography, Civil Code § 1954 tenant scheduling logs, and QA-reviewed PDF reports.</p>
+  <div class="hero-badges">
+    <span>CA Civil Code § 1941.1 Checklist</span>
+    <span>Certified Field Inspectors (CFI)</span>
+    <span>Wide + Detail Photo Evidence</span>
+    <span>QA-Reviewed PDF Reports</span>
+  </div>
+</section>
+
+<div class="container">
+  <div id="how-it-works" class="grid-3">
+    <div class="card">
+      <h3>1. Submit Order Online</h3>
+      <p style="font-size:13px;color:var(--muted);margin:0;">Enter the rental property address, California city, and tenant contact info. Your order automatically dispatches via SMS to certified inspectors in that city.</p>
+    </div>
+    <div class="card">
+      <h3>2. Tenant Scheduling &amp; Walk-Through</h3>
+      <p style="font-size:13px;color:var(--muted);margin:0;">Your assigned inspector coordinates entry under CA Civil Code § 1954, logs every outreach update, and captures required baseline and deficiency photos.</p>
+    </div>
+    <div class="card">
+      <h3>3. QA Approval &amp; PDF Delivery</h3>
+      <p style="font-size:13px;color:var(--muted);margin:0;">Every inspection is reviewed by Rental Compliance Quality Assurance before your timestamped compliance report is emailed directly to you.</p>
+    </div>
+  </div>
+
+  <div id="order" class="card" style="border:2px solid var(--primary);">
+    <h2 style="margin-top:0;color:var(--primary-dark);">Order a California Habitability Inspection</h2>
+    <p style="font-size:13px;color:var(--muted);margin-top:-6px;">Select your package below. Once you accept the Service Agreement, you will be routed to secure checkout and immediate territory dispatch.</p>
+
+    <form id="orderForm" onsubmit="handleOrderSubmit(event)">
+      <div class="grid-2">
+        <div>
+          <label>Landlord / Property Manager Full Name *</label>
+          <input type="text" id="landlordName" required placeholder="e.g., Craig Henderson">
+        </div>
+        <div>
+          <label>Email Address (Receives Approved PDF Report) *</label>
+          <input type="email" id="landlordEmail" required placeholder="name@company.com">
+        </div>
+        <div>
+          <label>Rental Property Street Address &amp; Unit # *</label>
+          <input type="text" id="propAddress" required placeholder="e.g., 37412 Main St, Apt B">
+        </div>
+        <div>
+          <label>California City &amp; County *</label>
+          <input type="text" id="propCity" required placeholder="e.g., Redding, Shasta County">
+        </div>
+        <div>
+          <label>Occupying Tenant Name *</label>
+          <input type="text" id="tenantName" required placeholder="Tenant full name (or Vacant)">
+        </div>
+        <div>
+          <label>Tenant Mobile Phone (For Civil Code § 1954 Scheduling) *</label>
+          <input type="tel" id="tenantPhone" required placeholder="(530) 555-0199">
+        </div>
+        <div>
+          <label>Inspection Package *</label>
+          <select id="pkgSelect">
+            <option value="175">Single-Unit CA Civil Code § 1941.1 Inspection — $175.00</option>
+            <option value="295">Duplex / 2-Unit Habitability Inspection — $295.00</option>
+            <option value="425">Triplex / 3-Unit Habitability Inspection — $425.00</option>
+          </select>
+        </div>
+        <div>
+          <label>Special Access Notes (Optional)</label>
+          <input type="text" id="accessNotes" placeholder="Gate code, pet note, or preferred window">
+        </div>
+      </div>
+
+      <div class="clickwrap-box">
+        <div class="terms-scroll">
+          <strong>LANDLORD INSPECTION SERVICE AGREEMENT &amp; LIMITATION OF LIABILITY (v1.0)</strong><br>
+          1. <strong>Scope of Visual Inspection:</strong> Rental Compliance ("Company") conducts a non-invasive, visual walk-through documenting observable residential conditions referenced in California Civil Code § 1941.1. This service is not a municipal code enforcement ruling, structural engineering evaluation, environmental/mold lab test, or legal advice.<br>
+          2. <strong>Tenant Access &amp; CA Civil Code § 1954 Warranty:</strong> Client warrants that Client is the property owner or authorized managing agent and will serve at least twenty-four (24) hours' written notice of entry upon occupying tenants (or obtain direct tenant scheduling consent) in compliance with California Civil Code § 1954.<br>
+          3. <strong>Limitation of Liability:</strong> To the maximum extent permitted by California law, Company's aggregate liability arising out of or relating to any inspection or report shall not exceed the inspection fee actually paid for the specific unit inspected.
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="agreeTerms" required>
+          <span>I have read and agree to the Landlord Inspection Service Agreement (v1.0), the <a href="terms.html" target="_blank">Website Terms of Use</a>, and the <a href="privacy.html" target="_blank">Privacy Policy</a>, and I warrant compliance with CA Civil Code § 1954 tenant notice rules.</span>
+        </label>
+      </div>
+
+      <button type="submit" class="btn">I Agree &amp; Continue to Secure Checkout →</button>
+      <div id="orderNotice" class="notice"></div>
+    </form>
+  </div>
+</div>
+
+<footer>
+  <div><strong>Rental Compliance</strong> • CA Entity No. B20260436295 • 44203 State Hwy 299, McArthur, CA 96056</div>
+  <div style="margin-top:8px;">
+    <a href="index.html">Home</a> |
+    <a href="terms.html">Website Terms of Use</a> |
+    <a href="privacy.html">Privacy Policy</a> |
+    <a href="https://app.rentalcompliance.com">Inspector &amp; Admin Portal</a>
+  </div>
+</footer>
+
+<script>
+// Replace this URL with your live Stripe Payment Link or Bubble checkout endpoint once active:
+const LIVE_CHECKOUT_URL = "";
+
+function handleOrderSubmit(e) {
+  e.preventDefault();
+  const payload = {
+    landlordName: document.getElementById("landlordName").value.trim(),
+    landlordEmail: document.getElementById("landlordEmail").value.trim(),
+    propAddress: document.getElementById("propAddress").value.trim(),
+    propCity: document.getElementById("propCity").value.trim(),
+    tenantName: document.getElementById("tenantName").value.trim(),
+    tenantPhone: document.getElementById("tenantPhone").value.trim(),
+    packageAmount: document.getElementById("pkgSelect").value,
+    accessNotes: document.getElementById("accessNotes").value.trim(),
+    consentAcceptedAt: new Date().toISOString(),
+    agreementVersion: "v1.0"
+  };
+
+  if (LIVE_CHECKOUT_URL) {
+    const params = new URLSearchParams({
+      prefilled_email: payload.landlordEmail,
+      client_reference_id: payload.propAddress
+    });
+    window.location.href = LIVE_CHECKOUT_URL + "?" + params.toString();
+    return;
+  }
+
+  const notice = document.getElementById("orderNotice");
+  notice.textContent = `Order details & clickwrap consent (${payload.agreementVersion}) recorded for ${payload.propAddress}, ${payload.propCity}. Connect your Stripe Payment Link in LIVE_CHECKOUT_URL inside index.html to redirect straight to live card payment.`;
+  notice.classList.add("show");
+}
+</script>
+</body>
+</html>
