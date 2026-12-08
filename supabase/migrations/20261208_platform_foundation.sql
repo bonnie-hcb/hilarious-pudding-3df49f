@@ -31,7 +31,10 @@ create or replace function public.prevent_self_role_change()
 returns trigger language plpgsql security definer set search_path = public
 as $$
 begin
-  if new.role is distinct from old.role and not public.is_admin() and coalesce(auth.jwt()->>'role','') <> 'service_role' then
+  if auth.uid() is not null
+     and new.role is distinct from old.role
+     and not public.is_admin()
+     and coalesce(auth.jwt()->>'role','') <> 'service_role' then
     raise exception 'Account roles can only be changed by an administrator.';
   end if;
   return new;
@@ -204,14 +207,38 @@ using (public.is_admin()) with check (public.is_admin());
 drop policy if exists "appointments related parties read" on public.appointments;
 create policy "appointments related parties read" on public.appointments for select
 using (
-  inspector_id = auth.uid() or public.is_admin() or exists (
-    select 1 from public.inspection_orders o where o.id = order_id and o.created_by = auth.uid()
+  public.is_admin()
+  or exists (
+    select 1 from public.inspection_orders o
+    where o.id = order_id and o.created_by = auth.uid()
+  )
+  or exists (
+    select 1 from public.inspection_orders o
+    where o.id = order_id
+      and o.assigned_inspector_id = auth.uid()
+      and inspector_id = auth.uid()
   )
 );
 drop policy if exists "appointments admin or assigned inspector manage" on public.appointments;
 create policy "appointments admin or assigned inspector manage" on public.appointments for all
-using (public.is_admin() or inspector_id = auth.uid())
-with check (public.is_admin() or inspector_id = auth.uid());
+using (
+  public.is_admin()
+  or exists (
+    select 1 from public.inspection_orders o
+    where o.id = order_id
+      and o.assigned_inspector_id = auth.uid()
+      and inspector_id = auth.uid()
+  )
+)
+with check (
+  public.is_admin()
+  or exists (
+    select 1 from public.inspection_orders o
+    where o.id = order_id
+      and o.assigned_inspector_id = auth.uid()
+      and inspector_id = auth.uid()
+  )
+);
 
 drop policy if exists "reports related parties read" on public.inspection_reports;
 create policy "reports related parties read" on public.inspection_reports for select
