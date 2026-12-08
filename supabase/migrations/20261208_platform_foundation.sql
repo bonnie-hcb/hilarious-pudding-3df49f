@@ -31,7 +31,7 @@ create or replace function public.prevent_self_role_change()
 returns trigger language plpgsql security definer set search_path = public
 as $$
 begin
-  if new.role is distinct from old.role and coalesce(auth.jwt()->>'role','') <> 'service_role' then
+  if new.role is distinct from old.role and not public.is_admin() and coalesce(auth.jwt()->>'role','') <> 'service_role' then
     raise exception 'Account roles can only be changed by an administrator.';
   end if;
   return new;
