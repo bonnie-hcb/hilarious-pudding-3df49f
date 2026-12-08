@@ -174,15 +174,15 @@ using (owner_id = auth.uid() or public.is_admin())
 with check (owner_id = auth.uid() or public.is_admin());
 
 drop policy if exists "inspectors visible to signed in users" on public.inspectors;
-create policy "inspectors visible to signed in users" on public.inspectors for select
-using (auth.uid() is not null);
+create policy "inspectors visible to self or admin" on public.inspectors for select
+using (profile_id = auth.uid() or public.is_admin());
 drop policy if exists "inspectors admin manage" on public.inspectors;
 create policy "inspectors admin manage" on public.inspectors for all
 using (public.is_admin()) with check (public.is_admin());
 
 drop policy if exists "coverage signed-in read" on public.inspector_coverage;
-create policy "coverage signed-in read" on public.inspector_coverage for select
-using (auth.uid() is not null);
+create policy "coverage inspector or admin read" on public.inspector_coverage for select
+using (inspector_id = auth.uid() or public.is_admin());
 drop policy if exists "coverage admin manage" on public.inspector_coverage;
 create policy "coverage admin manage" on public.inspector_coverage for all
 using (public.is_admin()) with check (public.is_admin());
@@ -197,9 +197,14 @@ create policy "orders landlord inspector admin read" on public.inspection_orders
 using (created_by = auth.uid() or assigned_inspector_id = auth.uid() or public.is_admin());
 drop policy if exists "orders landlord create" on public.inspection_orders;
 create policy "orders landlord create" on public.inspection_orders for insert
-with check (created_by = auth.uid() and exists (
-  select 1 from public.properties p where p.id = property_id and p.owner_id = auth.uid()
-));
+with check (
+  created_by = auth.uid()
+  and status = 'submitted'
+  and assigned_inspector_id is null
+  and exists (
+    select 1 from public.properties p where p.id = property_id and p.owner_id = auth.uid()
+  )
+);
 drop policy if exists "orders admin update" on public.inspection_orders;
 create policy "orders admin update" on public.inspection_orders for update
 using (public.is_admin()) with check (public.is_admin());
