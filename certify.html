@@ -119,6 +119,9 @@
   const SUPABASE_URL = "https://euocsmkbnycmvfatjybl.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_JvbVSqpxnpiuxuNSockIpA_K5QIuaPN";
 
+  // Public Supabase Storage bucket containing the training MP4 files.
+  const VIDEO_BASE_URL = `${SUPABASE_URL}/storage/v1/object/public/training-videos`;
+
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   // 2. YOUR 6 LINKED MP4 MODULES & CHECKPOINT QUESTIONS
@@ -219,6 +222,22 @@ const SUPABASE_ANON_KEY = "sb_publishable_JvbVSqpxnpiuxuNSockIpA_K5QIuaPN";
     showCheckpointQuestion();
   });
 
+  videoEl.addEventListener("error", () => {
+    const code = videoEl.error?.code;
+    const details = code === 4
+      ? "This MP4 format or codec is not supported by this browser."
+      : "The video could not be loaded. Check your connection and try again.";
+    const hint = document.getElementById("watchHint");
+    hint.textContent = `${details} If it continues, re-encode the video as H.264 video with AAC audio.`;
+    hint.style.color = "#b91c1c";
+  });
+
+  videoEl.addEventListener("loadedmetadata", () => {
+    const hint = document.getElementById("watchHint");
+    hint.textContent = "Watch the full module video—your checkpoint question will automatically appear when the clip finishes.";
+    hint.style.color = "#64748b";
+  });
+
   async function startTraining() {
     const name = document.getElementById("agentName").value.trim();
     const email = document.getElementById("agentEmail").value.trim();
@@ -298,9 +317,12 @@ const SUPABASE_ANON_KEY = "sb_publishable_JvbVSqpxnpiuxuNSockIpA_K5QIuaPN";
     document.getElementById("nextBtn").classList.add("hidden");
     document.getElementById("feedbackText").textContent = "";
 
-    videoEl.src = `${VIDEO_BASE_URL}/${mod.file}`;
+    // Stream directly from public Supabase Storage using the browser native player.
+    videoEl.pause();
+    videoEl.removeAttribute("src");
+    videoEl.src = `${VIDEO_BASE_URL}/${encodeURIComponent(mod.file)}`;
     videoEl.load();
-    videoEl.play().catch(() => {});
+    // Avoid autoplay because some browsers and privacy settings block it.
   }
 
   function showCheckpointQuestion() {
