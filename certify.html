@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Certified Field Inspector (CFI) Training & Exam | Rental Compliance Inc.</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --navy: #0f2942;
+      --blue: #1d4ed8;
+      --slate: #334155;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --green: #15803d;
+      --red: #b91c1c;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: #0f172a; }
+    header { background: var(--navy); color: #fff; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.3px; }
+    header span { font-size: 0.85rem; opacity: 0.85; }
+    .container { max-width: 860px; margin: 28px auto; padding: 0 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; box-shadow: 0 2px 10px rgba(15, 41, 66, 0.05); margin-bottom: 20px; }
+    h2 { margin-top: 0; color: var(--navy); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; color: var(--slate); }
+    input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+    button { background: var(--navy); color: #fff; border: none; padding: 12px 20px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: #173c61; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .progress-bar { display: flex; gap: 6px; margin-bottom: 18px; }
+    .step-pill { flex: 1; height: 8px; border-radius: 99px; background: #cbd5e1; }
+    .step-pill.active { background: var(--blue); }
+    .step-pill.done { background: var(--green); }
+    video { width: 100%; border-radius: 10px; background: #000; max-height: 460px; }
+    .quiz-box { margin-top: 18px; padding: 18px; border: 2px solid var(--navy); border-radius: 10px; background: #f1f5f9; display: none; }
+    .option-btn { display: block; width: 100%; text-align: left; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; margin: 8px 0; padding: 12px 14px; font-weight: 500; }
+    .option-btn:hover { border-color: var(--navy); background: #eff6ff; }
+    .feedback { margin-top: 10px; font-weight: 600; font-size: 0.92rem; }
+    .certificate { border: 6px double var(--navy); padding: 32px; text-align: center; background: #fff; border-radius: 8px; }
+    .certificate h3 { font-size: 1.6rem; color: var(--navy); margin: 8px 0; }
+    .badge { display: inline-block; background: #dcfce7; color: var(--green); padding: 4px 12px; border-radius: 99px; font-size: 0.82rem; font-weight: 700; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Rental Compliance Inc. — Agent Certification Portal</h1>
+  <span>California Habitability &amp; Field Standards (CFI)</span>
+</header>
+
+<div class="container">
+  <!-- STEP 1: INSPECTOR ACCOUNT & REGISTRATION -->
+  <div id="registerCard" class="card">
+    <h2>Step 1: Create Your Field Inspector Account</h2>
+    <p style="color:#475569; font-size:0.95rem;">Create your RCI inspector login, complete all 6 training modules, and pass the checkpoint exam (at least 5 of 6 correct) to earn your Certified Field Inspector credential.</p>
+    <div class="grid">
+      <div>
+        <label>Full Legal Name *</label>
+        <input type="text" id="agentName" placeholder="Jordan Taylor" required />
+      </div>
+      <div>
+        <label>Email Address *</label>
+        <input type="email" id="agentEmail" placeholder="jordan@example.com" required />
+      </div>
+      <div>
+        <label>Create Account Password (min 6 chars) *</label>
+        <input type="password" id="agentPassword" placeholder="••••••••" required />
+      </div>
+      <div>
+        <label>Mobile Phone *</label>
+        <input type="tel" id="agentPhone" placeholder="(916) 555-0199" required />
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label>Coverage Cities or ZIP Codes *</label>
+        <input type="text" id="agentZips" placeholder="Sacramento, 95814, Elk Grove, Roseville" required />
+      </div>
+    </div>
+    <p style="font-size:0.82rem; color:#64748b; margin-top:14px;">
+      By continuing, you acknowledge California B&amp;P Code §§ 7195–7199 (prohibiting paid repairs on any property you inspect for 12 months) and Civil Code § 1954 tenant entry notice rules.
+    </p>
+    <button id="startBtn" onclick="startTraining()">Create Account &amp; Begin Module 1 →</button>
+    <p id="authError" style="color:#b91c1c; font-size:0.88rem; font-weight:600; margin-top:10px;"></p>
+  </div>
+
+  <!-- STEP 2: LINKED VIDEO + CHECKPOINT QUIZ PLAYER -->
+  <div id="playerCard" class="card hidden">
+    <div class="progress-bar" id="progressBar"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h2 id="moduleTitle" style="margin:0;">Module 1</h2>
+      <span id="scoreTracker" style="font-size:0.88rem; font-weight:600; color:#475569;">Score: 0 / 6</span>
+    </div>
+
+    <video id="trainingVideo" controls controlsList="nodownload" playsinline></video>
+    <p id="watchHint" style="font-size:0.84rem; color:#64748b; margin-top:8px;">
+      Watch the full module video—your checkpoint question will automatically appear when the clip finishes.
+    </p>
+
+    <div id="quizBox" class="quiz-box">
+      <div style="font-size:0.8rem; font-weight:700; text-transform:uppercase; color:var(--blue);">Module Checkpoint Question</div>
+      <h3 id="questionText" style="margin:6px 0 12px; font-size:1.05rem;"></h3>
+      <div id="optionsContainer"></div>
+      <div id="feedbackText" class="feedback"></div>
+      <button id="nextBtn" class="hidden" style="margin-top:12px;" onclick="advanceModule()">Continue to Next Module →</button>
+    </div>
+  </div>
+
+  <!-- STEP 3: RESULTS & CERTIFICATE -->
+  <div id="resultCard" class="card hidden"></div>
+</div>
+
+<script>
+  // 1. PASTE YOUR SUPABASE URL & PUBLISHABLE/ANON KEY HERE
+  
+  const SUPABASE_URL = "https://euocsmkbnycmvfatjybl.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_JvbVSqpxnpiuxuNSockIpA_K5QIuaPN";
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // 2. YOUR 6 LINKED MP4 MODULES & CHECKPOINT QUESTIONS
+  const MODULES = [
+    {
+      title: "Module 1: Tenant Entry & Inspector Ethics",
+      file: "module1_entry.mp4",
+      question: "A tenant asks if you can fix a loose cabinet hinge and dripping faucet for $80 after you finish the inspection. What must you do?",
+      options: [
+        "Accept the job only if the landlord approves it",
+        "Decline—California law prohibits inspectors from performing repairs on an inspected property for 12 months",
+        "Complete the repair and include it on the Rental Compliance Inc. invoice"
+      ],
+      correctIndex: 1,
+      explanation: "California B&P Code § 7197 strictly prohibits inspectors from performing paid repairs on any inspected property within 12 months."
+    },
+    {
+      title: "Module 2: Smoke & Carbon Monoxide Alarms",
+      file: "module2_alarms.mp4",
+      question: "You inspect a bedroom hallway and find an older smoke alarm with a removable 9-volt battery door that has expired. Which replacement meets California requirements?",
+      options: [
+        "Any standard 9-volt battery smoke alarm with a fresh battery",
+        "A non-replaceable, 10-year sealed-battery smoke alarm (or hardwired unit with battery backup)",
+        "A carbon monoxide-only detector"
+      ],
+      correctIndex: 1,
+      explanation: "Under H&S Code § 13113.7, replacement battery-powered smoke alarms in California rentals must be 10-year sealed-battery models."
+    },
+    {
+      title: "Module 3: Water Heater Seismic Straps & Egress",
+      file: "module3_waterheater_egress.mp4",
+      question: "Where must the two required seismic straps be positioned on a residential water heater in California?",
+      options: [
+        "Both straps wrapped together around the center of the tank",
+        "One strap in the upper one-third and one strap in the lower one-third of the tank, anchored to wall framing",
+        "One strap on the tank and one strap around the cold-water pipe"
+      ],
+      correctIndex: 1,
+      explanation: "H&S Code § 19211 requires two heavy-gauge straps—one in the upper third and one in the lower third—anchored into wall studs."
+    },
+    {
+      title: "Module 4: Heating, Plumbing, Electrical & Appliances",
+      file: "module4_systems.mp4",
+      question: "A landlord provides two plug-in electric space heaters in a unit whose wall furnace is broken. How do you log the heating system in the RCI app?",
+      options: [
+        "Mark as Good / Compliant because heat is available",
+        "Mark as N/A",
+        "Mark as Needs Attention / Repair because portable space heaters do not meet California habitability standards"
+      ],
+      correctIndex: 2,
+      explanation: "Civil Code § 1941.1 requires permanent heating facilities in good working order; portable space heaters do not satisfy habitability."
+    },
+    {
+      title: "Module 5: Moisture, Mold & Pest Exclusion",
+      file: "module5_mold_pests.mp4",
+      question: "During your exterior walk-around, you see a torn crawlspace vent screen and a one-inch gap under the rear entry door. How should this be documented?",
+      options: [
+        "Ignore it unless you see a live rodent inside",
+        "Mark Exterior Pest & Rodent Entry-Point Seal as Needs Attention / Repair with photos",
+        "Tell the tenant to stuff a towel under the door"
+      ],
+      correctIndex: 1,
+      explanation: "Exterior gaps and torn vent screens compromise rodent/pest exclusion and must be documented with wide and close-up photos."
+    },
+    {
+      title: "Module 6: Field App Photo Standards & PDF Export",
+      file: "module6_app_qa.mp4",
+      question: "When an item in the RCI field app is marked 'Needs Attention / Repair,' what is the minimum photo requirement?",
+      options: [
+        "No photos are needed if you write a detailed note",
+        "One close-up photo only",
+        "At least two photos: one wide orientation shot and one close-up detail shot"
+      ],
+      correctIndex: 2,
+      explanation: "Every item marked Needs Attention / Repair requires one wide orientation photo and one close-up detail photo."
+    }
+  ];
+
+  let currentIdx = 0;
+  let score = 0;
+  let answeredCurrent = false;
+  let maxWatchedTime = 0;
+  let applicant = {};
+
+  const videoEl = document.getElementById("trainingVideo");
+
+  videoEl.addEventListener("timeupdate", () => {
+    if (!videoEl.seeking && videoEl.currentTime > maxWatchedTime) {
+      maxWatchedTime = videoEl.currentTime;
+    }
+  });
+  videoEl.addEventListener("seeking", () => {
+    if (videoEl.currentTime > maxWatchedTime + 1) {
+      videoEl.currentTime = maxWatchedTime;
+    }
+  });
+  videoEl.addEventListener("ended", () => {
+    showCheckpointQuestion();
+  });
+
+  async function startTraining() {
+    const name = document.getElementById("agentName").value.trim();
+    const email = document.getElementById("agentEmail").value.trim();
+    const password = document.getElementById("agentPassword").value;
+    const phone = document.getElementById("agentPhone").value.trim();
+    const zips = document.getElementById("agentZips").value.trim();
+    const errEl = document.getElementById("authError");
+    errEl.textContent = "";
+
+    if (!name || !email || !password || !phone || !zips) {
+      errEl.textContent = "Please fill out all required fields before starting the training.";
+      return;
+    }
+    if (password.length < 6) {
+      errEl.textContent = "Password must be at least 6 characters.";
+      return;
+    }
+
+    const startBtn = document.getElementById("startBtn");
+    startBtn.disabled = true;
+    startBtn.textContent = "Creating Inspector Account...";
+
+    // Sign up new applicant (or sign in if they already started previously)
+    let { data: authData, error: authErr } = await sb.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: name, phone: phone } }
+    });
+
+    if (authErr && authErr.message.toLowerCase().includes("already registered")) {
+      const signInRes = await sb.auth.signInWithPassword({ email, password });
+      authData = signInRes.data;
+      authErr = signInRes.error;
+    }
+
+    if (authErr || !authData?.user) {
+      startBtn.disabled = false;
+      startBtn.textContent = "Create Account & Begin Module 1 →";
+      errEl.textContent = authErr ? authErr.message : "Unable to create account. Check Supabase Auth settings.";
+      return;
+    }
+
+    const userId = authData.user.id;
+    applicant = { id: userId, full_name: name, email, phone, zips };
+
+    // Upsert into public.profiles matching your exact schema (id, full_name, phone, role)
+    await sb.from("profiles").upsert({
+      id: userId,
+      full_name: name,
+      phone: phone,
+      role: "inspector"
+    }, { onConflict: "id" });
+
+    document.getElementById("registerCard").classList.add("hidden");
+    document.getElementById("playerCard").classList.remove("hidden");
+    loadModule(0);
+  }
+
+  function renderProgress() {
+    const bar = document.getElementById("progressBar");
+    bar.innerHTML = MODULES.map((_, i) => {
+      const cls = i < currentIdx ? "step-pill done" : i === currentIdx ? "step-pill active" : "step-pill";
+      return `<div class="${cls}"></div>`;
+    }).join("");
+    document.getElementById("scoreTracker").textContent = `Score: ${score} / ${MODULES.length}`;
+  }
+
+  function loadModule(index) {
+    currentIdx = index;
+    answeredCurrent = false;
+    maxWatchedTime = 0;
+    renderProgress();
+
+    const mod = MODULES[index];
+    document.getElementById("moduleTitle").textContent = mod.title;
+    document.getElementById("quizBox").style.display = "none";
+    document.getElementById("nextBtn").classList.add("hidden");
+    document.getElementById("feedbackText").textContent = "";
+
+    videoEl.src = `${VIDEO_BASE_URL}/${mod.file}`;
+    videoEl.load();
+    videoEl.play().catch(() => {});
+  }
+
+  function showCheckpointQuestion() {
+    const mod = MODULES[currentIdx];
+    document.getElementById("questionText").textContent = mod.question;
+    const container = document.getElementById("optionsContainer");
+    container.innerHTML = "";
+
+    mod.options.forEach((optText, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.textContent = `${String.fromCharCode(65 + idx)}) ${optText}`;
+      btn.onclick = () => handleAnswer(idx, btn);
+      container.appendChild(btn);
+    });
+
+    document.getElementById("quizBox").style.display = "block";
+  }
+
+  function handleAnswer(selectedIdx, btnEl) {
+    if (answeredCurrent) return;
+    answeredCurrent = true;
+
+    const mod = MODULES[currentIdx];
+    const feedback = document.getElementById("feedbackText");
+    const allBtns = document.querySelectorAll(".option-btn");
+    allBtns.forEach(b => b.disabled = true);
+
+    if (selectedIdx === mod.correctIndex) {
+      score++;
+      btnEl.style.borderColor = "#15803d";
+      btnEl.style.background = "#dcfce7";
+      feedback.style.color = "#15803d";
+      feedback.textContent = `✓ Correct! ${mod.explanation}`;
+    } else {
+      btnEl.style.borderColor = "#b91c1c";
+      btnEl.style.background = "#fee2e2";
+      allBtns[mod.correctIndex].style.borderColor = "#15803d";
+      allBtns[mod.correctIndex].style.background = "#dcfce7";
+      feedback.style.color = "#b91c1c";
+      feedback.textContent = `✕ Incorrect. ${mod.explanation}`;
+    }
+
+    renderProgress();
+    const nextBtn = document.getElementById("nextBtn");
+    nextBtn.textContent = currentIdx < MODULES.length - 1 ? "Continue to Next Module →" : "Finish & Submit Certification →";
+    nextBtn.classList.remove("hidden");
+  }
+
+  async function advanceModule() {
+    if (currentIdx < MODULES.length - 1) {
+      loadModule(currentIdx + 1);
+    } else {
+      await finishCertification();
+    }
+  }
+
+  async function finishCertification() {
+    document.getElementById("playerCard").classList.add("hidden");
+    const resultCard = document.getElementById("resultCard");
+    resultCard.classList.remove("hidden");
+
+    const pct = Math.round((score / MODULES.length) * 100);
+
+    if (score < 5) {
+      resultCard.innerHTML = `
+        <h2>Certification Score: ${score} / ${MODULES.length} (${pct}%)</h2>
+        <p style="color:#b91c1c; font-weight:600;">A passing score of at least 5 out of 6 (85% standard) is required to become a Rental Compliance Inc. Certified Field Inspector.</p>
+        <button onclick="location.reload()">Retake Training &amp; Exam</button>
+      `;
+      return;
+    }
+
+    const certId = "RCI-CFI-" + Math.floor(100000 + Math.random() * 900000);
+    const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+    // Upsert into public.inspectors matching your exact schema
+    const { error: inspErr } = await sb.from("inspectors").upsert({
+      profile_id: applicant.id,
+      certification_number: certId,
+      certificate_id: certId,
+      certified: true,
+      cert_score: pct,
+      certified_at: new Date().toISOString(),
+      active: false
+    }, { onConflict: "profile_id" });
+
+    if (inspErr) {
+      console.error("Inspector save error:", inspErr);
+    }
+
+    resultCard.innerHTML = `
+      <div class="certificate">
+        <div class="badge">EXAM PASSED — ${score} / ${MODULES.length} (${pct}%)</div>
+        <p style="margin:14px 0 4px; font-size:0.9rem; color:#475569;">RENTAL COMPLIANCE INC. • CALIFORNIA</p>
+        <h3>Certificate of Field Inspector Qualification</h3>
+        <p style="color:#475569;">This certifies that</p>
+        <h2 style="font-size:1.8rem; margin:6px 0;">${applicant.full_name}</h2>
+        <p style="max-width:560px; margin:10px auto; color:#334155; line-height:1.5;">
+          has successfully completed the California Rental Habitability &amp; Field Documentation Curriculum (Civil Code §§ 1941.1, 1954 &amp; B&amp;P Code §§ 7195–7199).
+        </p>
+        <p style="font-weight:700; color:var(--navy); margin-top:16px;">Credential ID: ${certId} &nbsp;|&nbsp; Issued: ${today}</p>
+        <p style="font-size:0.84rem; color:#64748b; margin-top:16px;">
+          Coverage Requested: <strong>${applicant.zips}</strong><br/>
+          Status: <strong>Certified — Pending Background Check Activation</strong>. Our dispatch team will send your Checkr screening link to <strong>${applicant.email}</strong> shortly.
+        </p>
+        <button style="margin-top:14px;" onclick="window.print()">Print / Save Certificate PDF</button>
+      </div>
+    `;
+  }
+</script>
+</body>
+</html>
