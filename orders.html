@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Orders — Rental Compliance</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Fast, documented California Civil Code § 1941.1 residential habitability inspections with timestamped photo reports for landlords and property managers.">
+<style>
+  :root {
+    --primary: #0f4c81;
+    --primary-dark: #093256;
+    --accent: #10b981;
+    --accent-dark: #059669;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
+  header { background: var(--primary-dark); color: #fff; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
+  .brand-badge { background: var(--accent); color: #fff; font-weight: 800; padding: 7px 11px; border-radius: 7px; font-size: 15px; }
+  .brand h1 { margin: 0; font-size: 19px; }
+  .brand small { display: block; color: #cbd5e1; font-size: 11px; }
+  nav { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  nav a { color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600; }
+  nav a:hover { color: #fff; }
+  .nav-cta { background: rgba(255,255,255,0.14); padding: 8px 14px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.25); color: #fff; }
+  .hero { background: linear-gradient(135deg, #093256 0%, #0f4c81 100%); color: #fff; padding: 48px 20px; text-align: center; }
+  .hero h2 { margin: 0 auto 12px; max-width: 760px; font-size: 32px; line-height: 1.2; }
+  .hero p { margin: 0 auto 24px; max-width: 660px; color: #e2e8f0; font-size: 16px; }
+  .hero-badges { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
+  .hero-badges span { background: rgba(255,255,255,0.12); padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); }
+  .container { max-width: 1040px; margin: 0 auto; padding: 32px 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-bottom: 32px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
+  .card h3 { margin-top: 0; color: var(--primary-dark); font-size: 17px; }
+  label { display: block; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.03em; }
+  input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
+  .clickwrap-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin: 16px 0; }
+  .terms-scroll { max-height: 115px; overflow-y: auto; font-size: 12px; color: #334155; background: #fff; padding: 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; line-height: 1.45; }
+  .checkbox-row { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; font-weight: 600; cursor: pointer; text-transform: none; letter-spacing: 0; }
+  .checkbox-row input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
+  .btn { background: var(--accent); color: #fff; border: none; padding: 13px 22px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+  .btn:hover { background: var(--accent-dark); }
+  .notice { display: none; background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 14px; border-radius: 8px; font-size: 14px; font-weight: 600; margin-top: 14px; }
+  .notice.show { display: block; }
+  .notice.error { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+  .notice.warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+  .btn[disabled] { opacity: 0.6; cursor: wait; }
+  footer { background: #0f172a; color: #cbd5e1; padding: 28px 20px; text-align: center; font-size: 12px; margin-top: 40px; }
+  footer a { color: #34d399; text-decoration: none; margin: 0 8px; }
+
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.03em; }
+  .b-paid { background:#d1fae5; color:#065f46; } .b-unpaid { background:#fee2e2; color:#991b1b; }
+  .b-pending { background:#fef3c7; color:#92400e; } .b-other { background:#e2e8f0; color:#334155; }
+  .order-row { border:1px solid var(--border); border-radius:10px; padding:16px; margin-bottom:12px; background:#fff; }
+  .order-row h4 { margin:0 0 4px; color:var(--primary-dark); }
+  .meta { font-size:13px; color:var(--muted); }
+  .btn-outline { background:#fff; color:var(--primary); border:1px solid var(--primary); }
+  .btn-outline:hover { background:#eff6ff; }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html" class="brand">
+    <div class="brand-badge">RC</div>
+    <div>
+      <h1>Rental Compliance</h1>
+      <small>California Habitability Inspection &amp; Documentation</small>
+    </div>
+  </a>
+  <nav>
+    <a href="index.html#how-it-works">How It Works</a>
+    <a href="index.html#order">Order Inspection</a>
+    <a href="orders.html">My Orders</a>
+    <a href="terms.html">Terms of Use</a>
+    <a href="privacy.html">Privacy Policy</a>
+    <a href="https://app.rentalcomplianceinc.com" class="nav-cta">Inspector / Admin Login →</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2 style="margin-top:0;color:var(--primary-dark);">My Inspection Orders</h2>
+    <div id="pageNotice" class="notice"></div>
+
+    <form id="signInForm" style="display:none;max-width:420px;">
+      <p class="meta">Sign in with the email and password you used when ordering.</p>
+      <label>Email</label>
+      <input type="email" id="siEmail" required autocomplete="email" style="margin-bottom:10px;">
+      <label>Password</label>
+      <input type="password" id="siPassword" required autocomplete="current-password" style="margin-bottom:14px;">
+      <button class="btn" type="submit">Sign In</button>
+      <a href="#" id="forgotLink" style="margin-left:12px;font-size:13px;">Forgot password?</a>
+      <p class="meta">New customer? <a href="index.html#order">Order an inspection</a>.</p>
+    </form>
+
+    <div id="ordersWrap" style="display:none;">
+      <p class="meta">Signed in as <strong id="whoami"></strong> · <a href="#" id="signOut">Sign out</a> · <a href="index.html#order">Order another inspection</a></p>
+      <div id="ordersList"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div><strong>Rental Compliance</strong> • CA Entity No. B20260436295 • 44203 State Hwy 299, McArthur, CA 96056</div>
+  <div style="margin-top:8px;">
+    <a href="index.html">Home</a> |
+    <a href="terms.html">Website Terms of Use</a> |
+    <a href="privacy.html">Privacy Policy</a> |
+    <a href="/certify.html">Become a Certified Inspector</a> |
+    <a href="https://app.rentalcomplianceinc.com">Inspector &amp; Admin Portal</a>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/rc-supabase.js"></script>
+<script src="/assets/orders.js"></script>
+</body>
+</html>

@@ -48,6 +48,9 @@
   .btn:hover { background: var(--accent-dark); }
   .notice { display: none; background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 14px; border-radius: 8px; font-size: 14px; font-weight: 600; margin-top: 14px; }
   .notice.show { display: block; }
+  .notice.error { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+  .notice.warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
+  .btn[disabled] { opacity: 0.6; cursor: wait; }
   footer { background: #0f172a; color: #cbd5e1; padding: 28px 20px; text-align: center; font-size: 12px; margin-top: 40px; }
   footer a { color: #34d399; text-decoration: none; margin: 0 8px; }
 </style>
@@ -64,6 +67,7 @@
   <nav>
     <a href="#how-it-works">How It Works</a>
     <a href="#order">Order Inspection</a>
+    <a href="orders.html">My Orders</a>
     <a href="terms.html">Terms of Use</a>
     <a href="privacy.html">Privacy Policy</a>
     <a href="https://app.rentalcomplianceinc.com" class="nav-cta">Inspector / Admin Login →</a>
@@ -85,7 +89,7 @@
   <div id="how-it-works" class="grid-3">
     <div class="card">
       <h3>1. Submit Order Online</h3>
-      <p style="font-size:13px;color:var(--muted);margin:0;">Enter the rental property address, California city, and tenant contact info. Your order automatically dispatches via SMS to certified inspectors in that city.</p>
+      <p style="font-size:13px;color:var(--muted);margin:0;">Enter the rental property address, California city, and tenant contact info. Pay securely online, and once your payment is confirmed your order is dispatched via SMS to certified inspectors in that city.</p>
     </div>
     <div class="card">
       <h3>2. Tenant Scheduling &amp; Walk-Through</h3>
@@ -99,7 +103,7 @@
 
   <div id="order" class="card" style="border:2px solid var(--primary);">
     <h2 style="margin-top:0;color:var(--primary-dark);">Order a California Habitability Inspection</h2>
-    <p style="font-size:13px;color:var(--muted);margin-top:-6px;">Select your package below. Once you accept the Service Agreement, you will be routed to secure checkout and immediate territory dispatch.</p>
+    <p style="font-size:13px;color:var(--muted);margin-top:-6px;">Select your package below. Once you accept the Service Agreement, you will be routed to secure Stripe checkout. Your order is dispatched to a certified inspector as soon as payment is confirmed.</p>
 
     <form id="orderForm" onsubmit="handleOrderSubmit(event)">
       <div class="grid-2">
@@ -112,12 +116,24 @@
           <input type="email" id="landlordEmail" required placeholder="name@company.com">
         </div>
         <div>
+          <label>Your Mobile Phone *</label>
+          <input type="tel" id="landlordPhone" required placeholder="(530) 555-0123" maxlength="40">
+        </div>
+        <div>
           <label>Rental Property Street Address &amp; Unit # *</label>
           <input type="text" id="propAddress" required placeholder="e.g., 37412 Main St, Apt B">
         </div>
         <div>
           <label>California City &amp; County *</label>
           <input type="text" id="propCity" required placeholder="e.g., Redding, Shasta County">
+        </div>
+        <div>
+          <label>Property ZIP Code</label>
+          <input type="text" id="propZip" inputmode="numeric" placeholder="e.g., 96001" maxlength="10" pattern="9[0-6][0-9]{3}(-[0-9]{4})?">
+        </div>
+        <div>
+          <label>Preferred Inspection Date &amp; Time (Optional)</label>
+          <input type="datetime-local" id="preferredStart">
         </div>
         <div>
           <label>Occupying Tenant Name *</label>
@@ -130,14 +146,38 @@
         <div>
           <label>Inspection Package *</label>
           <select id="pkgSelect">
-            <option value="175">Single-Unit CA Civil Code § 1941.1 Inspection — $175.00</option>
-            <option value="295">Duplex / 2-Unit Habitability Inspection — $295.00</option>
-            <option value="425">Triplex / 3-Unit Habitability Inspection — $425.00</option>
+            <option value="single_unit">Single-Unit CA Civil Code § 1941.1 Inspection — $175.00</option>
+            <option value="duplex">Duplex / 2-Unit Habitability Inspection — $295.00</option>
+            <option value="triplex">Triplex / 3-Unit Habitability Inspection — $425.00</option>
           </select>
         </div>
         <div>
           <label>Special Access Notes (Optional)</label>
           <input type="text" id="accessNotes" placeholder="Gate code, pet note, or preferred window">
+        </div>
+      </div>
+
+      <div class="clickwrap-box" id="accountBox">
+        <div id="acctSignedOut">
+          <label>Your Rental Compliance Account *</label>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">An account lets you track your order, payment, and download your report. We use the email address above.</p>
+          <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px;">
+            <label class="checkbox-row" style="font-weight:600;"><input type="radio" name="acctMode" value="new" checked> I'm new — create my account</label>
+            <label class="checkbox-row" style="font-weight:600;"><input type="radio" name="acctMode" value="existing"> I already have an account</label>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label>Password *</label>
+              <input type="password" id="acctPassword" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+            </div>
+            <div id="acctConfirmWrap">
+              <label>Confirm Password *</label>
+              <input type="password" id="acctPassword2" minlength="8" autocomplete="new-password">
+            </div>
+          </div>
+        </div>
+        <div id="acctSignedIn" style="display:none;font-size:13px;">
+          Signed in as <strong id="acctEmail"></strong> · <a href="orders.html">My Orders</a> · <a href="#" id="signOutLink">Sign out</a>
         </div>
       </div>
 
@@ -154,7 +194,7 @@
         </label>
       </div>
 
-      <button type="submit" class="btn">I Agree &amp; Continue to Secure Checkout →</button>
+      <button type="submit" class="btn" id="orderSubmitBtn">I Agree &amp; Continue to Secure Checkout →</button>
       <div id="orderNotice" class="notice"></div>
     </form>
   </div>
@@ -171,38 +211,8 @@
   </div>
 </footer>
 
-<script>
-// Replace this URL with your live Stripe Payment Link or Bubble checkout endpoint once active:
-const LIVE_CHECKOUT_URL = "";
-
-function handleOrderSubmit(e) {
-  e.preventDefault();
-  const payload = {
-    landlordName: document.getElementById("landlordName").value.trim(),
-    landlordEmail: document.getElementById("landlordEmail").value.trim(),
-    propAddress: document.getElementById("propAddress").value.trim(),
-    propCity: document.getElementById("propCity").value.trim(),
-    tenantName: document.getElementById("tenantName").value.trim(),
-    tenantPhone: document.getElementById("tenantPhone").value.trim(),
-    packageAmount: document.getElementById("pkgSelect").value,
-    accessNotes: document.getElementById("accessNotes").value.trim(),
-    consentAcceptedAt: new Date().toISOString(),
-    agreementVersion: "v1.0"
-  };
-
-  if (LIVE_CHECKOUT_URL) {
-    const params = new URLSearchParams({
-      prefilled_email: payload.landlordEmail,
-      client_reference_id: payload.propAddress
-    });
-    window.location.href = LIVE_CHECKOUT_URL + "?" + params.toString();
-    return;
-  }
-
-  const notice = document.getElementById("orderNotice");
-  notice.textContent = `Order details & clickwrap consent (${payload.agreementVersion}) recorded for ${payload.propAddress}, ${payload.propCity}. Connect your Stripe Payment Link in LIVE_CHECKOUT_URL inside index.html to redirect straight to live card payment.`;
-  notice.classList.add("show");
-}
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/rc-supabase.js"></script>
+<script src="/assets/order-form.js"></script>
 </body>
 </html>
