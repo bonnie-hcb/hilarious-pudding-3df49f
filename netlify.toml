@@ -12,6 +12,28 @@
   status = 404
   force = true
 
+# The public customer order flow is the #order form on the home page.
+# Send common order URLs there instead of a 404.
+[[redirects]]
+  from = "/order"
+  to = "/#order"
+  status = 301
+
+[[redirects]]
+  from = "/order.html"
+  to = "/#order"
+  status = 301
+
+[[redirects]]
+  from = "/order-inspection"
+  to = "/#order"
+  status = 301
+
+[[redirects]]
+  from = "/submit-order"
+  to = "/#order"
+  status = 301
+
 [[headers]]
   for = "/orders.html"
   [headers.values]
