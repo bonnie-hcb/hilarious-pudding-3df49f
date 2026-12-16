@@ -92,8 +92,8 @@
     const zip = $("propZip").value.trim();
     if (zip && !/^9[0-6]\d{3}(-\d{4})?$/.test(zip)) return notice("Please enter a valid California ZIP code.", "error");
     const start = $("preferredStart").value;
-    if (start && new Date(start).getTime() < Date.now() + 24 * 3600 * 1000) {
-      return notice("Preferred inspection time must be at least 24 hours from now (CA Civil Code § 1954 notice).", "error");
+    if (start && new Date(start).getTime() < Date.now()) {
+      return notice("Please choose a preferred inspection date and time in the future.", "error");
     }
 
     busy(true, "Securing your account…");
