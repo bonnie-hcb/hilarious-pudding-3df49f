@@ -2,217 +2,74 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rental Compliance — California Residential Habitability Inspections</title>
-<meta name="description" content="Fast, documented California Civil Code § 1941.1 residential habitability inspections with timestamped photo reports for landlords and property managers.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rental Compliance Inc. | California Rental Inspections</title>
+<meta name="description" content="Non-invasive visual rental inspections and photo documentation for California landlords and property managers.">
 <style>
-  :root {
-    --primary: #0f4c81;
-    --primary-dark: #093256;
-    --accent: #10b981;
-    --accent-dark: #059669;
-    --bg: #f8fafc;
-    --card: #ffffff;
-    --text: #0f172a;
-    --muted: #475569;
-    --border: #e2e8f0;
-  }
-  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
-  header { background: var(--primary-dark); color: #fff; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
-  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
-  .brand-badge { background: var(--accent); color: #fff; font-weight: 800; padding: 7px 11px; border-radius: 7px; font-size: 15px; }
-  .brand h1 { margin: 0; font-size: 19px; }
-  .brand small { display: block; color: #cbd5e1; font-size: 11px; }
-  nav { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-  nav a { color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600; }
-  nav a:hover { color: #fff; }
-  .nav-cta { background: rgba(255,255,255,0.14); padding: 8px 14px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.25); color: #fff; }
-  .hero { background: linear-gradient(135deg, #093256 0%, #0f4c81 100%); color: #fff; padding: 48px 20px; text-align: center; }
-  .hero h2 { margin: 0 auto 12px; max-width: 760px; font-size: 32px; line-height: 1.2; }
-  .hero p { margin: 0 auto 24px; max-width: 660px; color: #e2e8f0; font-size: 16px; }
-  .hero-badges { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
-  .hero-badges span { background: rgba(255,255,255,0.12); padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); }
-  .container { max-width: 1040px; margin: 0 auto; padding: 32px 16px; }
-  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-bottom: 32px; }
-  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; box-shadow: 0 2px 6px rgba(15,23,42,0.04); }
-  .card h3 { margin-top: 0; color: var(--primary-dark); font-size: 17px; }
-  label { display: block; font-size: 11px; font-weight: 700; color: #334155; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.03em; }
-  input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; }
-  .clickwrap-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin: 16px 0; }
-  .terms-scroll { max-height: 115px; overflow-y: auto; font-size: 12px; color: #334155; background: #fff; padding: 10px; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; line-height: 1.45; }
-  .checkbox-row { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; font-weight: 600; cursor: pointer; text-transform: none; letter-spacing: 0; }
-  .checkbox-row input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; }
-  .btn { background: var(--accent); color: #fff; border: none; padding: 13px 22px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
-  .btn:hover { background: var(--accent-dark); }
-  .notice { display: none; background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 14px; border-radius: 8px; font-size: 14px; font-weight: 600; margin-top: 14px; }
-  .notice.show { display: block; }
-  .notice.error { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
-  .notice.warn { background: #fffbeb; border-color: #f59e0b; color: #92400e; }
-  .btn[disabled] { opacity: 0.6; cursor: wait; }
-  footer { background: #0f172a; color: #cbd5e1; padding: 28px 20px; text-align: center; font-size: 12px; margin-top: 40px; }
-  footer a { color: #34d399; text-decoration: none; margin: 0 8px; }
+:root{--navy:#123d32;--green:#1b7655;--mint:#e8f3ed;--ink:#1c2924;--muted:#617069;--line:#dce6df;--paper:#f7faf8;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Arial,Helvetica,sans-serif}
+a{color:var(--green)}.top{background:var(--navy);color:#fff;padding:15px 5%;display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center;color:#fff;text-decoration:none}.mark{background:#2a9a6c;color:white;font-weight:800;border-radius:8px;padding:8px 12px}.brand strong{display:block;font-size:18px}.brand small{display:block;color:#d7e8df;font-size:12px}
+nav{display:flex;gap:17px;align-items:center;flex-wrap:wrap}nav a{color:#f1f7f3;text-decoration:none;font-size:13px;font-weight:700}.navbtn{border:1px solid #8fb5a1;padding:8px 12px;border-radius:7px}
+.hero{background:linear-gradient(125deg,#123d32,#23694f);color:#fff;text-align:center;padding:62px 20px}.eyebrow{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:#c8e6d5;font-weight:bold}.hero h1{font-size:clamp(30px,5vw,46px);line-height:1.15;max-width:850px;margin:14px auto}.hero p{max-width:760px;margin:0 auto 24px;color:#e5f0e9}.pills{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.pills span{border:1px solid #83ad98;background:#ffffff13;border-radius:30px;padding:6px 13px;font-size:12px}
+.wrap{max-width:1080px;margin:auto;padding:38px 18px}.section-title{text-align:center;margin:0 auto 24px;max-width:760px}.section-title h2{color:var(--navy);margin:0 0 8px}.section-title p{color:var(--muted);margin:0}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:17px}.card{background:#fff;border:1px solid var(--line);border-radius:13px;padding:23px;box-shadow:0 3px 12px #183d2b0a}.num{display:inline-grid;place-items:center;background:var(--mint);color:var(--green);font-weight:800;border-radius:50%;width:34px;height:34px}.card h3{margin:10px 0 6px;color:var(--navy)}.card p{margin:0;color:var(--muted);font-size:14px}
+.order{margin-top:38px;border:2px solid #c7dbcf}.order h2{margin:0;color:var(--navy)}.intro{color:var(--muted);font-size:14px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:5px;color:#34483e}.field input,.field select,.field textarea{width:100%;border:1px solid #cbd9d0;border-radius:8px;padding:11px;font:inherit;font-size:14px;background:white}.full{grid-column:1/-1}.agreement{background:#f3f8f4;border:1px solid var(--line);border-radius:9px;padding:15px;margin:18px 0}.checkbox-row{display:flex;gap:10px;align-items:flex-start;font-size:13px}.checkbox-row input{margin-top:4px}.btn{display:inline-block;border:0;background:#21845c;color:white;border-radius:8px;padding:13px 20px;font-weight:700;font-size:15px;cursor:pointer}.btn:hover{background:#176746}.notice{display:none;margin-top:14px;padding:13px;border-radius:8px;background:#e8f7ee;color:#155c39}.notice.show{display:block}.notice.error{background:#fff0ef;color:#982c25}.notice.warn{background:#fff8e8;color:#775216}
+footer{background:#102c25;color:#d9e6df;text-align:center;padding:27px 18px;font-size:12px}footer a{color:#b9e4cd;text-decoration:none;margin:0 8px}
+@media(max-width:620px){.top{padding:13px 17px}.hero{padding:45px 18px}nav{gap:12px}.wrap{padding:28px 14px}}
 </style>
 </head>
 <body>
-<header>
-  <a href="index.html" class="brand">
-    <div class="brand-badge">RC</div>
-    <div>
-      <h1>Rental Compliance</h1>
-      <small>California Habitability Inspection &amp; Documentation</small>
-    </div>
-  </a>
-  <nav>
-    <a href="#how-it-works">How It Works</a>
-    <a href="#order">Order Inspection</a>
-    <a href="orders.html">My Orders</a>
-    <a href="terms.html">Terms of Use</a>
-    <a href="privacy.html">Privacy Policy</a>
-    <a href="https://app.rentalcomplianceinc.com" class="nav-cta">Inspector / Admin Login →</a>
-  </nav>
+<header class="top">
+<a class="brand" href="index.html"><span class="mark">RC</span><span><strong>Rental Compliance Inc.</strong><small>California Rental Inspections &amp; Visual Documentation</small></span></a>
+<nav><a href="#how-it-works">How It Works</a><a href="#order">Order Inspection</a><a href="orders.html">My Orders</a><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy Policy</a><a class="navbtn" href="https://app.rentalcomplianceinc.com/">Inspector / Admin Login →</a></nav>
 </header>
-
 <section class="hero">
-  <h2>Documented California Habitability Compliance — Delivered Fast.</h2>
-  <p>Standardized 10-point CA Civil Code § 1941.1 visual walk-throughs with GPS-stamped photography, Civil Code § 1954 tenant scheduling logs, and QA-reviewed PDF reports.</p>
-  <div class="hero-badges">
-    <span>CA Civil Code § 1941.1 Checklist</span>
-    <span><a href="/certify.html" style="color:inherit;text-decoration:none;">Certified Field Inspectors (CFI)</a></span>
-    <span>Wide + Detail Photo Evidence</span>
-    <span>QA-Reviewed PDF Reports</span>
-  </div>
+<div class="eyebrow">California Landlords &amp; Property Managers</div>
+<h1>Documented Rental Inspections — Delivered Fast.</h1>
+<p>Move-In, Move-Out, and Routine / Annual walkthroughs with photos, notes, and Client Portal PDF reports—built for private property record-keeping.</p>
+<div class="pills"><span>Move-In • Move-Out • Routine / Annual</span><span>Visual Walkthrough &amp; Photo Logs</span><span>Client Portal PDF Reports</span></div>
+<p style="margin-top:26px"><a class="btn" href="#order" style="text-decoration:none">Order an Inspection</a></p>
 </section>
-
-<div class="container">
-  <div id="how-it-works" class="grid-3">
-    <div class="card">
-      <h3>1. Submit Order Online</h3>
-      <p style="font-size:13px;color:var(--muted);margin:0;">Enter the rental property address, California city, and tenant contact info. Pay securely online, and once your payment is confirmed your order is dispatched via SMS to certified inspectors in that city.</p>
-    </div>
-    <div class="card">
-      <h3>2. Tenant Scheduling &amp; Walk-Through</h3>
-      <p style="font-size:13px;color:var(--muted);margin:0;">Your assigned inspector coordinates entry under CA Civil Code § 1954, logs every outreach update, and captures required baseline and deficiency photos.</p>
-    </div>
-    <div class="card">
-      <h3>3. QA Approval &amp; PDF Delivery</h3>
-      <p style="font-size:13px;color:var(--muted);margin:0;">Every inspection is reviewed by Rental Compliance Quality Assurance before your timestamped compliance report is emailed directly to you.</p>
-    </div>
-  </div>
-
-  <div id="order" class="card" style="border:2px solid var(--primary);">
-    <h2 style="margin-top:0;color:var(--primary-dark);">Order a California Habitability Inspection</h2>
-    <p style="font-size:13px;color:var(--muted);margin-top:-6px;">Select your package below. Once you accept the Service Agreement, you will be routed to secure Stripe checkout. Your order is dispatched to a certified inspector as soon as payment is confirmed.</p>
-
-    <form id="orderForm" onsubmit="handleOrderSubmit(event)">
-      <div class="grid-2">
-        <div>
-          <label>Landlord / Property Manager Full Name *</label>
-          <input type="text" id="landlordName" required placeholder="e.g., Craig Henderson">
-        </div>
-        <div>
-          <label>Email Address (Receives Approved PDF Report) *</label>
-          <input type="email" id="landlordEmail" required placeholder="name@company.com">
-        </div>
-        <div>
-          <label>Your Mobile Phone *</label>
-          <input type="tel" id="landlordPhone" required placeholder="(530) 555-0123" maxlength="40">
-        </div>
-        <div>
-          <label>Rental Property Street Address &amp; Unit # *</label>
-          <input type="text" id="propAddress" required placeholder="e.g., 37412 Main St, Apt B">
-        </div>
-        <div>
-          <label>California City &amp; County *</label>
-          <input type="text" id="propCity" required placeholder="e.g., Redding, Shasta County">
-        </div>
-        <div>
-          <label>Property ZIP Code</label>
-          <input type="text" id="propZip" inputmode="numeric" placeholder="e.g., 96001" maxlength="10" pattern="9[0-6][0-9]{3}(-[0-9]{4})?">
-        </div>
-        <div>
-          <label>Preferred Inspection Date &amp; Time (Optional)</label>
-          <input type="datetime-local" id="preferredStart">
-        </div>
-        <div>
-          <label>Occupying Tenant Name *</label>
-          <input type="text" id="tenantName" required placeholder="Tenant full name (or Vacant)">
-        </div>
-        <div>
-          <label>Tenant Mobile Phone (For Civil Code § 1954 Scheduling) *</label>
-          <input type="tel" id="tenantPhone" required placeholder="(530) 555-0199">
-        </div>
-        <div>
-          <label>Inspection Package *</label>
-          <select id="pkgSelect">
-            <option value="single_unit">Single-Unit CA Civil Code § 1941.1 Inspection — $175.00</option>
-            <option value="duplex">Duplex / 2-Unit Habitability Inspection — $295.00</option>
-            <option value="triplex">Triplex / 3-Unit Habitability Inspection — $425.00</option>
-          </select>
-        </div>
-        <div>
-          <label>Special Access Notes (Optional)</label>
-          <input type="text" id="accessNotes" placeholder="Gate code, pet note, or preferred window">
-        </div>
-      </div>
-
-      <div class="clickwrap-box" id="accountBox">
-        <div id="acctSignedOut">
-          <label>Your Rental Compliance Account *</label>
-          <p style="font-size:12px;color:var(--muted);margin:0 0 10px;">An account lets you track your order, payment, and download your report. We use the email address above.</p>
-          <div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:10px;">
-            <label class="checkbox-row" style="font-weight:600;"><input type="radio" name="acctMode" value="new" checked> I'm new — create my account</label>
-            <label class="checkbox-row" style="font-weight:600;"><input type="radio" name="acctMode" value="existing"> I already have an account</label>
-          </div>
-          <div class="grid-2">
-            <div>
-              <label>Password *</label>
-              <input type="password" id="acctPassword" minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
-            </div>
-            <div id="acctConfirmWrap">
-              <label>Confirm Password *</label>
-              <input type="password" id="acctPassword2" minlength="8" autocomplete="new-password">
-            </div>
-          </div>
-        </div>
-        <div id="acctSignedIn" style="display:none;font-size:13px;">
-          Signed in as <strong id="acctEmail"></strong> · <a href="orders.html">My Orders</a> · <a href="#" id="signOutLink">Sign out</a>
-        </div>
-      </div>
-
-      <div class="clickwrap-box">
-        <div class="terms-scroll">
-          <strong>LANDLORD INSPECTION SERVICE AGREEMENT &amp; LIMITATION OF LIABILITY (v1.0)</strong><br>
-          1. <strong>Scope of Visual Inspection:</strong> Rental Compliance ("Company") conducts a non-invasive, visual walk-through documenting observable residential conditions referenced in California Civil Code § 1941.1. This service is not a municipal code enforcement ruling, structural engineering evaluation, environmental/mold lab test, or legal advice.<br>
-          2. <strong>Tenant Access &amp; CA Civil Code § 1954 Warranty:</strong> Client warrants that Client is the property owner or authorized managing agent and will serve at least twenty-four (24) hours' written notice of entry upon occupying tenants (or obtain direct tenant scheduling consent) in compliance with California Civil Code § 1954.<br>
-          3. <strong>Limitation of Liability:</strong> To the maximum extent permitted by California law, Company's aggregate liability arising out of or relating to any inspection or report shall not exceed the inspection fee actually paid for the specific unit inspected.
-        </div>
-        <label class="checkbox-row">
-          <input type="checkbox" id="agreeTerms" required>
-          <span>I have read and agree to the Landlord Inspection Service Agreement (v1.0), the <a href="terms.html" target="_blank">Website Terms of Use</a>, and the <a href="privacy.html" target="_blank">Privacy Policy</a>, and I warrant compliance with CA Civil Code § 1954 tenant notice rules.</span>
-        </label>
-      </div>
-
-      <button type="submit" class="btn" id="orderSubmitBtn">I Agree &amp; Continue to Secure Checkout →</button>
-      <div id="orderNotice" class="notice"></div>
-    </form>
-  </div>
+<main class="wrap">
+<section id="how-it-works">
+<div class="section-title"><h2>How It Works</h2><p>Straightforward visual documentation for rental turnovers and periodic property checkups—focused on clear record-keeping, not government enforcement or guaranteed outcomes.</p></div>
+<div class="steps">
+<article class="card"><span class="num">1</span><h3>Submit Order Online</h3><p>Select an inspection type and package, enter the California property and contact details, and submit your request.</p></article>
+<article class="card"><span class="num">2</span><h3>Scheduling &amp; Walkthrough</h3><p>Coordinate the appointment window and lawful property access. An inspector completes a non-invasive visual walkthrough with observable-condition notes and photos.</p></article>
+<article class="card"><span class="num">3</span><h3>Client Portal Report Delivery</h3><p>Access and download your compiled PDF visual documentation report in the Client Portal for your private property files.</p></article>
 </div>
-
-<footer>
-  <div><strong>Rental Compliance</strong> • CA Entity No. B20260436295 • 44203 State Hwy 299, McArthur, CA 96056</div>
-  <div style="margin-top:8px;">
-    <a href="index.html">Home</a> |
-    <a href="terms.html">Website Terms of Use</a> |
-    <a href="privacy.html">Privacy Policy</a> |
-    <a href="/certify.html">Become a Certified Inspector</a> |
-    <a href="https://app.rentalcomplianceinc.com">Inspector &amp; Admin Portal</a>
-  </div>
-</footer>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/assets/rc-supabase.js"></script>
-<script src="/assets/order-form.js"></script>
-</body>
-</html>
+</section>
+<section id="order" class="card order">
+<h2>Order a California Rental Inspection</h2>
+<p class="intro">Complete the property and contact details below to request a non-invasive visual walkthrough and photo record.</p>
+<form id="orderForm" onsubmit="handleOrderSubmit(event)">
+<div class="formgrid">
+<div class="field"><label for="landlordName">Landlord / Property Manager Full Name *</label><input id="landlordName" required autocomplete="name"></div>
+<div class="field"><label for="landlordEmail">Email Address *</label><input id="landlordEmail" type="email" required autocomplete="email"></div>
+<div class="field"><label for="landlordPhone">Mobile Phone *</label><input id="landlordPhone" type="tel" required maxlength="40" autocomplete="tel"></div>
+<div class="field"><label for="propAddress">Rental Property Street Address &amp; Unit # *</label><input id="propAddress" required autocomplete="street-address"></div>
+<div class="field"><label for="propCity">California City &amp; County *</label><input id="propCity" required placeholder="City, County"></div>
+<div class="field"><label for="propZip">Property ZIP Code</label><input id="propZip" inputmode="numeric" maxlength="10" pattern="9[0-6][0-9]{3}(-[0-9]{4})?"></div>
+<div class="field"><label for="preferredStart">Preferred Inspection Date &amp; Time</label><input id="preferredStart" type="datetime-local"></div>
+<div class="field"><label for="tenantName">Occupying Tenant Name</label><input id="tenantName"></div>
+<div class="field"><label for="tenantPhone">Tenant Mobile Phone</label><input id="tenantPhone" type="tel"></div>
+<div class="field"><label for="pkgSelect">Inspection Package *</label><select id="pkgSelect" required><option value="single_unit">Single-Unit — $175.00</option><option value="duplex">Duplex / 2-Unit — $295.00</option><option value="triplex">Triplex / 3-Unit — $425.00</option></select></div>
+<div class="field full"><label for="accessNotes">Special Access Notes</label><textarea id="accessNotes" rows="2"></textarea></div>
+</div>
+<div class="agreement" id="accountBox">
+<div id="acctSignedOut">
+<strong>Rental Compliance Account</strong><p class="intro">Create an account or sign in to track your order and download your report.</p>
+<div style="display:flex;gap:18px;flex-wrap:wrap;margin:10px 0"><label class="checkbox-row"><input type="radio" name="acctMode" value="new" checked> I'm new — create my account</label><label class="checkbox-row"><input type="radio" name="acctMode" value="existing"> I already have an account</label></div>
+<div class="formgrid"><div class="field"><label for="acctPassword">Password *</label><input id="acctPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></div><div class="field" id="acctConfirmWrap"><label for="acctPassword2">Confirm Password *</label><input id="acctPassword2" type="password" minlength="8" autocomplete="new-password"></div></div>
+</div><div id="acctSignedIn" style="display:none">Signed in as <strong id="acctEmail"></strong> · <a href="orders.html">My Orders</a> · <a href="#" id="signOutLink">Sign out</a></div>
+</div>
+<div class="agreement"><strong>Inspection Scope &amp; Service Agreement Summary</strong><p class="intro">This service provides non-invasive visual documentation of observable conditions at the time of the walkthrough. It does not provide guarantees, official municipal code sign-off, structural engineering, environmental testing, or legal advice. The client is responsible for lawful property access and required tenant notice or consent.</p>
+<label class="checkbox-row"><input type="checkbox" id="agreeTerms" required><span>I understand the service scope and agree to the <a href="terms.html" target="_blank">Terms of Use</a> and <a href="privacy.html" target="_blank">Privacy Policy</a>.</span></label></div>
+<button type="submit" class="btn" id="orderSubmitBtn">Continue to Checkout →</button><div id="orderNotice" class="notice"></div>
+</form>
+</section>
+</main>
+<footer><div><strong>Rental Compliance Inc.</strong> • CA Entity No. B20260436295</div><div>44203 State Hwy 299, McArthur, CA 96056 • Visual documentation for private record-keeping; no guarantees or official code sign-off.</div><div style="margin-top:10px"><a href="index.html">Home &amp; Order</a><a href="https://app.rentalcomplianceinc.com/">Admin Cockpit</a><a href="https://app.rentalcomplianceinc.com/">Field Agent App</a><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy Policy</a></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/assets/rc-supabase.js"></script><script src="/assets/order-form.js"></script>
+</body></html>
