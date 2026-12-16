@@ -3,6 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "tsx server.mts",
     "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "tsx": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }
