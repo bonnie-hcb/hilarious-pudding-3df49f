@@ -51,9 +51,7 @@ $password = $credential.GetNetworkCredential().Password
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -File "' + $BackupScript + '"')
 $trigger = New-ScheduledTaskTrigger -Daily -At '11:30PM'
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
-$principal = New-ScheduledTaskPrincipal -UserId $who -LogonType Password -RunLevel Limited
-
-Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal -User $who -Password $password -Force | Out-Null
+Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Settings $settings -User $who -Password $password -RunLevel Limited -Force | Out-Null
 
 Write-Host ''
 Write-Host 'Scheduled task created for 11:30 PM every night.' -ForegroundColor Green
