@@ -1,6 +1,6 @@
 import { createServer } from 'node:http'
-import createCheckout from '../netlify/functions/create-checkout.mts'
-import stripeWebhook from '../netlify/functions/stripe-webhook.mts'
+import createCheckout from './functions/create-checkout.mts'
+import stripeWebhook from './functions/stripe-webhook.mts'
 
 const allowedOrigins = new Set([
   'https://rentalcomplianceinc.com',
