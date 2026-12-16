@@ -6,6 +6,7 @@ $DriveLabel = 'RCI-W9-BACKUP'
 $ConfigDir = Join-Path $env:LOCALAPPDATA 'RentalCompliance\W9Backup'
 $TokenFile = Join-Path $ConfigDir 'backup-token.dpapi'
 $Entropy = [Text.Encoding]::UTF8.GetBytes('RCI-W9-USB-Backup-v1')
+Add-Type -AssemblyName System.Security
 
 function Get-Sha256Hex([byte[]] $Bytes) {
   $sha = [Security.Cryptography.SHA256]::Create()
@@ -39,11 +40,9 @@ try {
 
   $token = Get-BackupToken
   Add-Type -AssemblyName System.Net.Http
-  Add-Type -AssemblyName System.Security
   $client = New-Object System.Net.Http.HttpClient
   $client.Timeout = [TimeSpan]::FromMinutes(10)
-  $client.DefaultRequestHeaders.Authorization =
-    New-Object System.Net.Http.Headers.AuthenticationHeaderValue('Bearer', $token)
+  $client.DefaultRequestHeaders.Authorization = [System.Net.Http.Headers.AuthenticationHeaderValue]::new('Bearer', $token)
 
   $response = $client.GetAsync($ApiUrl, [System.Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
   if (-not $response.IsSuccessStatusCode) {
