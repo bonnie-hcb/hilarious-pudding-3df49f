@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --import tsx server.ts"
+    "start": "node --import tsx server.ts",
+    "test": "node --import tsx --test tests/*.test.mts"
   },
   "dependencies": {
     "tsx": "^4.19.2"
