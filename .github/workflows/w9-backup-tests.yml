@@ -1,0 +1,23 @@
+name: W-9 backup tests
+
+on:
+  pull_request:
+    branches: [main, render-payment-api]
+    paths:
+      - 'render-api/**'
+      - 'backup/windows/**'
+      - '.github/workflows/w9-backup-tests.yml'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: render-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm test

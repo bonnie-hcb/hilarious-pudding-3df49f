@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import createCheckout from './functions/create-checkout.mts'
 import stripeWebhook from './functions/stripe-webhook.mts'
+import w9Backup from './functions/w9-backup.mts'
 
 const allowedOrigins = new Set([
   'https://rentalcomplianceinc.com',
@@ -35,6 +36,7 @@ const server = createServer(async (incoming, outgoing) => {
   const handlers: Record<string, (req: Request) => Promise<Response>> = {
     '/api/create-checkout': createCheckout,
     '/api/stripe-webhook': stripeWebhook,
+    '/api/admin/w9-backup': w9Backup,
   }
   const handler = handlers[url.pathname]
   if (!handler) {
