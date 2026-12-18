@@ -80,7 +80,7 @@
     }
     if(state.view==="employees"){
       host.innerHTML='<div class="section-head"><h2>Employee Access</h2><span class="muted">Administrator-only controls</span></div><div class="callout"><strong>Order operations only</strong><p>Employees authorized here may be granted access to the order workflow. This does not grant access to Payments, Bookkeeper, Billing, or Audit Logs.</p><div class="employee-form"><label>Registered employee email<input id="employeeEmail" type="email" autocomplete="off" placeholder="employee@example.com"></label><label>Display name (optional)<input id="employeeName" type="text" maxlength="120" placeholder="Employee name"></label><button id="grantEmployeeBtn" type="button">Grant employee access</button></div></div><div class="section-head"><h2>Authorized employees</h2></div><div class="table-wrap"><table><thead><tr><th>Employee</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody id="employeeRows"><tr><td colspan="4" class="empty">Loading employees…</td></tr></tbody></table></div>';
-      await loadEmployees(); return;
+      loadEmployees(); return;
     }
     const titles={bookkeeper:"Bookkeeper (CY)",audit:"Audit Log",activity:"User Activity"};
     host.innerHTML='<div class="section-head"><h2>'+titles[state.view]+'</h2></div><div class="callout"><strong>Administrator-only financial controls</strong><p>This section will connect to verified payment records, daily accounting close reports, and administrator activity history. It will not display invented or estimated accounting entries.</p><p>Employees do not receive access to these financial sections.</p></div>';
