@@ -2,7 +2,7 @@
   "use strict";
   const sb = window.RC && window.RC.sb;
   const $ = (id) => document.getElementById(id);
-  const state = { user:null, orders:[], view:"orders", employees:[] };
+  const state = { user:null, orders:[], view:"orders", employees:[], accountingDate:null, accountingDay:null, accountingError:"" };
   const money = (c) => "$"+(Number(c||0)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   const esc = (v) => String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function say(msg,kind=""){ $("notice").textContent=msg; $("notice").className="message "+kind; }
@@ -67,6 +67,51 @@
     finally{btn.disabled=false;}
   }
   function metric(label,value){return '<div class="metric"><span>'+esc(label)+'</span><strong>'+esc(value)+'</strong></div>';}
+  function pacificToday(){
+    const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+    const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+    return p.year+"-"+p.month+"-"+p.day;
+  }
+  async function loadAccountingDay(){
+    if(!state.accountingDate)state.accountingDate=pacificToday();
+    try{
+      const {data,error}=await sb.rpc("admin_get_accounting_day",{p_business_date:state.accountingDate});
+      if(error)throw error;
+      state.accountingDay=data||null;state.accountingError="";
+    }catch(err){state.accountingDay=null;state.accountingError=err.message||"Accounting data is not available yet.";}
+    drawAccountingPanel();
+  }
+  function drawAccountingPanel(){
+    const panel=$("accountingPanel");if(!panel)return;
+    if(state.accountingError){
+      panel.innerHTML='<div class="callout"><strong>Accounting foundation not connected</strong><p>'+esc(state.accountingError)+'</p><p>The accounting migration must be reviewed and applied to Supabase before this screen can read ledger or closing records. No totals are being estimated.</p></div>';return;
+    }
+    const d=state.accountingDay||{},snap=d.closing_snapshot||{},entries=Array.isArray(d.entries)?d.entries:[];
+    const closed=d.day_status==="closed";
+    const controls=state.view==="bookkeeper"
+      ?'<div class="toolbar"><button type="button" data-acct-action="open" class="secondary">Open selected day</button><button type="button" data-acct-action="close">Close selected day</button><span class="muted">Current-day close is blocked until 11:59 PM Pacific.</span></div>'
+      :'';
+    const rows=entries.length?entries.map(x=>'<tr><td>'+esc(x.occurred_at?new Date(x.occurred_at).toLocaleString():"—")+'</td><td>'+esc(x.entry_type)+'</td><td>'+esc(x.source)+'</td><td>'+esc(x.source_reference||"—")+'</td><td>'+esc(x.entry_status)+'</td><td>'+money(x.amount_cents)+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No ledger entries recorded for this date.</td></tr>';
+    panel.innerHTML='<div class="metrics">'+metric("Business day",state.accountingDate)+metric("Day status",d.day_status||"Not opened")+metric("Reconciliation",d.reconciliation_status||"Pending")+metric("Verified net",money(snap.verified_net_cents||0))+'</div>'+
+      '<div class="callout"><strong>'+(closed?"Day closed · reconciliation "+esc(d.reconciliation_status||"pending"):"Day not closed")+'</strong><p>'+(closed?"This is a frozen closing snapshot. Closing does not certify that Stripe, bank deposits, checks, and Zelle have reconciled.":"The selected date has not been closed. Automatic scheduling is not active yet; the 11:59 PM Pacific scheduler must be configured separately.")+'</p>'+
+      '<label>Business date <input id="accountingDate" type="date" value="'+esc(state.accountingDate)+'"></label><button type="button" class="secondary" data-acct-action="refresh">Load date</button>'+controls+'</div>'+
+      '<div class="metrics">'+metric("Verified entries",snap.verified_entry_count??0)+metric("Pending entries",snap.pending_entry_count??0)+metric("Voided entries",snap.voided_entry_count??0)+metric("Closed at",d.closed_at?new Date(d.closed_at).toLocaleString():"—")+'</div>'+
+      '<div class="section-head"><h2>'+(state.view==="audit"?"Accounting Ledger Audit Trail":"Daily Ledger")+'</h2><span class="muted">'+entries.length+" entries shown"+(entries.length===500?" · limit 500":"")+'</span></div>'+
+      '<div class="table-wrap"><table><thead><tr><th>Occurred</th><th>Type</th><th>Source</th><th>Reference</th><th>Status</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+  async function accountingAction(action,btn){
+    if(action==="close"&&!confirm("Close this accounting day? A closed day cannot be reopened or edited. Reconciliation will remain pending until checked."))return;
+    if(action==="refresh"){state.accountingDate=$("accountingDate").value||pacificToday();await loadAccountingDay();return;}
+    btn.disabled=true;
+    try{
+      const rpc=action==="open"?"admin_open_accounting_day":"admin_close_accounting_day";
+      const {data,error}=await sb.rpc(rpc,{p_business_date:state.accountingDate});
+      if(error)throw error;
+      say(action==="open"?"Accounting day opened.":"Daily close recorded. Reconciliation remains "+(data?.reconciliation_status||"pending")+".","good");
+      await loadAccountingDay();
+    }catch(err){say(err.message||"Accounting action failed.","error");}
+    finally{btn.disabled=false;}
+  }
   function render(){
     document.querySelectorAll("#mainNav button").forEach(b=>b.classList.toggle("active",b.dataset.view===state.view));
     const host=$("view");
@@ -82,17 +127,23 @@
       host.innerHTML='<div class="section-head"><h2>Employee Access</h2><span class="muted">Administrator-only controls</span></div><div class="callout"><strong>Order operations only</strong><p>Employees authorized here may be granted access to the order workflow. This does not grant access to Payments, Bookkeeper, Billing, or Audit Logs.</p><div class="employee-form"><label>Registered employee email<input id="employeeEmail" type="email" autocomplete="off" placeholder="employee@example.com"></label><label>Display name (optional)<input id="employeeName" type="text" maxlength="120" placeholder="Employee name"></label><button id="grantEmployeeBtn" type="button">Grant employee access</button></div></div><div class="section-head"><h2>Authorized employees</h2></div><div class="table-wrap"><table><thead><tr><th>Employee</th><th>Email</th><th>Status</th><th>Action</th></tr></thead><tbody id="employeeRows"><tr><td colspan="4" class="empty">Loading employees…</td></tr></tbody></table></div>';
       loadEmployees(); return;
     }
-    const titles={bookkeeper:"Bookkeeper (CY)",audit:"Audit Log",activity:"User Activity"};
-    host.innerHTML='<div class="section-head"><h2>'+titles[state.view]+'</h2></div><div class="callout"><strong>Administrator-only financial controls</strong><p>This section will connect to verified payment records, daily accounting close reports, and administrator activity history. It will not display invented or estimated accounting entries.</p><p>Employees do not receive access to these financial sections.</p></div>';
+    if(state.view==="bookkeeper"||state.view==="audit"){
+      if(!state.accountingDate)state.accountingDate=pacificToday();
+      host.innerHTML='<div class="section-head"><h2>'+(state.view==="bookkeeper"?"Bookkeeper (CY)":"Audit Log")+'</h2><span class="muted">Administrator-only financial records</span></div><div id="accountingPanel"><p class="muted">Loading accounting records…</p></div>';
+      loadAccountingDay();return;
+    }
+    host.innerHTML='<div class="section-head"><h2>User Activity</h2></div><div class="callout"><strong>Administrator-only activity history</strong><p>User activity history is not connected yet. No activity records are fabricated.</p></div>';
   }
   $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;setLoginMessage("Signing in…");try{const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;if(!await verifyAdmin()){await sb.auth.signOut();throw new Error("This account is not authorized for the Operations Cockpit. Contact an administrator.");}await showSession();}catch(err){setLoginMessage(err.message||"Sign-in failed.","error");}finally{btn.disabled=false;}});
   $("mainNav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(!b)return;state.view=b.dataset.view;render();});
   $("view").addEventListener("click",e=>{
     if(e.target.id==="grantEmployeeBtn"){grantEmployee();return;}
     const btn=e.target.closest("button[data-revoke-employee]");
-    if(btn)revokeEmployee(btn.dataset.revokeEmployee,btn);
+    if(btn){revokeEmployee(btn.dataset.revokeEmployee,btn);return;}
+    const acct=e.target.closest("button[data-acct-action]");
+    if(acct)accountingAction(acct.dataset.acctAction,acct);
   });
-  $("refreshBtn").addEventListener("click",async()=>{try{await loadOrders();render();}catch(e){say(e.message||"Unable to refresh orders.","error");}});
+  $("refreshBtn").addEventListener("click",async()=>{try{await loadOrders();if(state.view==="bookkeeper"||state.view==="audit")await loadAccountingDay();else render();}catch(e){say(e.message||"Unable to refresh data.","error");}});
   async function boot(){if(!sb){setLoginMessage("Secure connection could not initialize.","error");return;}try{if(await verifyAdmin())await showSession();}catch(e){setLoginMessage("Access verification failed. Please sign in again.","error");}}
   boot();
 })();
