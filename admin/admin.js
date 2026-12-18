@@ -92,16 +92,41 @@
       ?'<div class="toolbar"><button type="button" data-acct-action="open" class="secondary">Open selected day</button><button type="button" data-acct-action="close">Close selected day</button><span class="muted">Current-day close is blocked until 11:59 PM Pacific.</span></div>'
       :'';
     const rows=entries.length?entries.map(x=>'<tr><td>'+esc(x.occurred_at?new Date(x.occurred_at).toLocaleString():"—")+'</td><td>'+esc(x.entry_type)+'</td><td>'+esc(x.source)+'</td><td>'+esc(x.source_reference||"—")+'</td><td>'+esc(x.entry_status)+'</td><td>'+money(x.amount_cents)+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No ledger entries recorded for this date.</td></tr>';
+    const reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];
+    const reconciliationRows=reconciliations.length?reconciliations.map(x=>'<tr><td>'+esc(x.source)+'</td><td>'+money(x.statement_cents)+'</td><td>'+money(x.ledger_cents)+'</td><td>'+money(x.variance_cents)+'</td><td><span class="pill '+(x.reconciliation_status==="matched"?"paid":"pending")+'">'+esc(x.reconciliation_status)+'</span></td><td>'+esc(x.statement_reference||"—")+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No source statements reconciled yet.</td></tr>';
+    const reconcileForm=state.view==="bookkeeper"&&closed
+      ?'<div class="callout"><strong>Reconcile a source statement</strong><p>Enter the statement net amount in dollars. The system compares it with verified ledger entries for the selected source and keeps every reconciliation attempt in the audit history.</p><div class="employee-form"><label>Source<select id="acctSource"><option value="stripe">Stripe</option><option value="bank">Bank deposits</option><option value="check">Checks</option><option value="zelle">Zelle</option></select></label><label>Statement amount ($)<input id="acctStatementAmount" type="number" step="0.01" required placeholder="0.00"></label><label>Statement / deposit reference<input id="acctStatementReference" type="text" maxlength="200" placeholder="Statement ID or deposit reference"></label><label>Note (optional)<input id="acctStatementNote" type="text" maxlength="1000" placeholder="Reconciliation notes"></label><button type="button" data-acct-action="reconcile">Record reconciliation</button></div></div>'
+      :'';
     panel.innerHTML='<div class="metrics">'+metric("Business day",state.accountingDate)+metric("Day status",d.day_status||"Not opened")+metric("Reconciliation",d.reconciliation_status||"Pending")+metric("Verified net",money(snap.verified_net_cents||0))+'</div>'+
       '<div class="callout"><strong>'+(closed?"Day closed · reconciliation "+esc(d.reconciliation_status||"pending"):"Day not closed")+'</strong><p>'+(closed?"This is a frozen closing snapshot. Closing does not certify that Stripe, bank deposits, checks, and Zelle have reconciled.":"The selected date has not been closed. Automatic scheduling is not active yet; the 11:59 PM Pacific scheduler must be configured separately.")+'</p>'+
       '<label>Business date <input id="accountingDate" type="date" value="'+esc(state.accountingDate)+'"></label><button type="button" class="secondary" data-acct-action="refresh">Load date</button>'+controls+'</div>'+
       '<div class="metrics">'+metric("Verified entries",snap.verified_entry_count??0)+metric("Pending entries",snap.pending_entry_count??0)+metric("Voided entries",snap.voided_entry_count??0)+metric("Closed at",d.closed_at?new Date(d.closed_at).toLocaleString():"—")+'</div>'+
+      reconcileForm+
+      '<div class="section-head"><h2>Source Reconciliation History</h2></div><div class="table-wrap"><table><thead><tr><th>Source</th><th>Statement</th><th>Ledger</th><th>Variance</th><th>Status</th><th>Reference</th></tr></thead><tbody>'+reconciliationRows+'</tbody></table></div>'+
       '<div class="section-head"><h2>'+(state.view==="audit"?"Accounting Ledger Audit Trail":"Daily Ledger")+'</h2><span class="muted">'+entries.length+" entries shown"+(entries.length===500?" · limit 500":"")+'</span></div>'+
       '<div class="table-wrap"><table><thead><tr><th>Occurred</th><th>Type</th><th>Source</th><th>Reference</th><th>Status</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
   }
   async function accountingAction(action,btn){
     if(action==="close"&&!confirm("Close this accounting day? A closed day cannot be reopened or edited. Reconciliation will remain pending until checked."))return;
     if(action==="refresh"){state.accountingDate=$("accountingDate").value||pacificToday();await loadAccountingDay();return;}
+    if(action==="reconcile"){
+      const amount=Number($("acctStatementAmount").value);
+      if(!Number.isFinite(amount)){say("Enter the statement amount in dollars.","error");return;}
+      btn.disabled=true;
+      try{
+        const {data,error}=await sb.rpc("admin_record_accounting_reconciliation",{
+          p_business_date:state.accountingDate,p_source:$("acctSource").value,
+          p_statement_cents:Math.round(amount*100),
+          p_statement_reference:$("acctStatementReference").value.trim()||null,
+          p_note:$("acctStatementNote").value.trim()||null
+        });
+        if(error)throw error;
+        say("Reconciliation saved. Day status: "+(data?.reconciliation_status||"pending")+".","good");
+        await loadAccountingDay();
+      }catch(err){say(err.message||"Could not record reconciliation.","error");}
+      finally{btn.disabled=false;}
+      return;
+    }
     btn.disabled=true;
     try{
       const rpc=action==="open"?"admin_open_accounting_day":"admin_close_accounting_day";
