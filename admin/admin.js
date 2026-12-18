@@ -111,9 +111,9 @@
     const note=prompt("Add a short audit note (optional):")||null;
     btn.disabled=true;
     try{
-      const {error}=await sb.rpc("admin_resolve_accounting_entry",{p_entry_id:entryId,p_final_status:finalStatus,p_note:note});
+      const {data,error}=await sb.rpc("admin_resolve_accounting_entry",{p_entry_id:entryId,p_final_status:finalStatus,p_note:note});
       if(error)throw error;
-      say("Ledger entry "+finalStatus+". The original record remains preserved.","good");
+      say("Ledger entry "+finalStatus+". The original record remains preserved. Reconcile its source again before the day can be balanced.","good");
       await loadAccountingDay();
     }catch(err){say(err.message||"Could not resolve ledger entry.","error");}
     finally{btn.disabled=false;}
