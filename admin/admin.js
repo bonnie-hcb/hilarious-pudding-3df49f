@@ -180,6 +180,7 @@
     const d=state.accountingDay||{};
     if(d.day_status!=="closed")throw new Error("Close the business day before downloading its closing report.");
     const snap=d.closing_snapshot||{},entries=Array.isArray(d.entries)?d.entries:[],reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[],runs=Array.isArray(d.automation_runs)?d.automation_runs:[];
+    if(entries.length>=500)throw new Error("This day has reached the 500-entry display limit. A complete closing export needs paginated ledger retrieval, so no partial report was downloaded.");
     const rows=[
       ["Rental Compliance Inc.","Daily Accounting Closing Report"],
       ["Business date",state.accountingDate],
