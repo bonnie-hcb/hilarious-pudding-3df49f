@@ -156,7 +156,7 @@
       :'';
     panel.innerHTML='<div class="metrics">'+metric("Business day",state.accountingDate)+metric("Day status",d.day_status||"Not opened")+metric("Reconciliation",d.reconciliation_status||"Pending")+metric("Verified net",closed?money(snap.verified_net_cents||0):"Not closed")+'</div>'+
       '<div class="callout"><strong>'+(closed?"Day closed · reconciliation "+esc(d.reconciliation_status||"pending"):"Day not closed")+'</strong><p>'+(closed?"This is a frozen closing snapshot. Closing does not certify that Stripe, bank deposits, checks, and Zelle have reconciled.":"The selected date has not been closed. Automatic scheduling is not active yet; the 11:59 PM Pacific scheduler must be configured separately.")+'</p>'+
-      '<label>Business date <input id="accountingDate" type="date" value="'+esc(state.accountingDate)+'"></label><button type="button" class="secondary" data-acct-action="refresh">Load date</button>'+controls+'</div>'+
+      '<label>Business date <input id="accountingDate" type="date" value="'+esc(state.accountingDate)+'"></label><button type="button" class="secondary" data-acct-action="refresh">Load date</button>'+controls+(closed?'<button type="button" class="secondary" data-acct-action="export-close">Download closing report</button>':'')+'</div>'+
       '<div class="metrics">'+metric("Verified entries",closed?(snap.verified_entry_count??0):"—")+metric("Pending entries",closed?(snap.pending_entry_count??0):"—")+metric("Voided entries",closed?(snap.voided_entry_count??0):"—")+metric("Closed at",d.closed_at?new Date(d.closed_at).toLocaleString():"—")+'</div>'+
       reconcileForm+
       '<div class="section-head"><h2>Automatic Open / Close History</h2></div><div class="table-wrap"><table><thead><tr><th>Executed</th><th>Action</th><th>Result</th></tr></thead><tbody>'+automationRows+'</tbody></table></div>'+
@@ -176,7 +176,47 @@
     }catch(err){say(err.message||"Could not resolve ledger entry.","error");}
     finally{btn.disabled=false;}
   }
+  function exportClosingReportCsv(){
+    const d=state.accountingDay||{};
+    if(d.day_status!=="closed")throw new Error("Close the business day before downloading its closing report.");
+    const snap=d.closing_snapshot||{},entries=Array.isArray(d.entries)?d.entries:[],reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[],runs=Array.isArray(d.automation_runs)?d.automation_runs:[];
+    const rows=[
+      ["Rental Compliance Inc.","Daily Accounting Closing Report"],
+      ["Business date",state.accountingDate],
+      ["Timezone","America/Los_Angeles"],
+      ["Day status",d.day_status],
+      ["Reconciliation status",d.reconciliation_status||"pending"],
+      ["Closed at",d.closed_at||""],
+      ["Verified net cents",snap.verified_net_cents||0],
+      ["Verified entries",snap.verified_entry_count||0],
+      ["Pending entries",snap.pending_entry_count||0],
+      ["Voided entries",snap.voided_entry_count||0],
+      [],
+      ["Verified totals by source"],
+      ["Source","Entry count","Verified net cents"]
+    ];
+    Object.entries(snap.by_source||{}).forEach(([source,v])=>rows.push([source,v.entry_count||0,v.net_cents||0]));
+    rows.push([],["Ledger entries"],["Occurred at","Entry type","Source","Source reference","Status","Amount cents","Currency","Order ID","Note"]);
+    entries.forEach(e=>rows.push([e.occurred_at||"",e.entry_type||"",e.source||"",e.source_reference||"",e.entry_status||"",Number(e.amount_cents||0),e.currency||"",e.order_id||"",e.note||""]));
+    rows.push([],["Source reconciliation"],["Source","Statement cents","Ledger cents","Variance cents","Status","Statement reference","Note","Recorded at"]);
+    reconciliations.forEach(r=>rows.push([r.source||"",Number(r.statement_cents||0),Number(r.ledger_cents||0),Number(r.variance_cents||0),r.reconciliation_status||"",r.statement_reference||"",r.note||"",r.recorded_at||""]));
+    rows.push([],["Automatic open / close history"],["Action","Business date","Executed at","Result"]);
+    runs.forEach(r=>rows.push([r.action||"",r.business_date||"",r.executed_at||"",JSON.stringify(r.result||{})]));
+    const cell=v=>{
+      let s=String(v??"");
+      if(typeof v==="string"&&/^[=+@\\-]/.test(s))s="'"+s;
+      return '"'+s.replace(/"/g,'""')+'"';
+    };
+    const csv="\\uFEFF"+rows.map(row=>row.map(cell).join(",")).join("\\r\\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download="Rental-Compliance-Closing-"+state.accountingDate+".csv";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    say("Dated closing report downloaded. Keep the historical file with your accounting records.","good");
+  }
   async function accountingAction(action,btn){
+    if(action==="export-close"){try{exportClosingReportCsv();}catch(err){say(err.message||"Could not export the closing report.","error");}return;}
     if(action==="close"&&!confirm("Close this accounting day? A closed day cannot be reopened or edited. Reconciliation will remain pending until checked."))return;
     if(action==="refresh"){state.accountingDate=$("accountingDate").value||pacificToday();await loadAccountingDay();return;}
     if(action==="reconcile"){
