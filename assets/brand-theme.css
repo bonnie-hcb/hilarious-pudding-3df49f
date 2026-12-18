@@ -1,0 +1,30 @@
+/* Rental Compliance Inc. shared brand theme — aligned with Operations Cockpit */
+:root{
+  --navy:#102b45;--blue:#1e5aa8;--ink:#172536;--muted:#64748b;
+  --line:#d9e1e9;--bg:#f3f6f9;--white:#fff;
+  --green:#167447;--amber:#9a5b00;--red:#a32c2c;
+  --primary:var(--blue);--primary-dark:var(--navy);--accent:var(--blue);
+  --accent-dark:var(--navy);--card:var(--white);--text:var(--ink);
+  --slate:var(--muted);--border:var(--line);
+}
+body{background:var(--bg);color:var(--ink)}
+header{background:var(--navy)!important}
+.brand-badge{background:var(--blue)!important}
+.hero{background:linear-gradient(135deg,#102b45 0%,#1e5aa8 100%)!important}
+.card,.wrap,.order-row{border-color:var(--line)!important}
+.card h2,.card h3,.order-row h4,h1,h2{color:var(--navy)}
+.btn,button{background-color:var(--blue)}
+.btn:hover,button:hover{background-color:var(--navy)}
+.nav-cta,.btn-outline{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+footer{background:var(--navy)!important;color:#d9e1e9!important}
+footer a{color:#fff!important}
+.notice{background:#e8f3ed;border-color:var(--green);color:var(--green)}
+.notice.error{background:#f8eaea;border-color:var(--red);color:var(--red)}
+.notice.warn{background:#fff4df;border-color:var(--amber);color:var(--amber)}
+.badge,.b-other{background:#e8edf2;color:var(--ink)}
+.b-paid,.badge.success{background:#e8f3ed;color:var(--green)}
+.b-unpaid,.badge.error{background:#f8eaea;color:var(--red)}
+.b-pending,.badge.warning{background:#fff4df;color:var(--amber)}
+input,select,textarea{border-color:var(--line)}
+input:focus,select:focus,textarea:focus{outline:2px solid #1e5aa833;border-color:var(--blue)}
+a{color:var(--blue)}
