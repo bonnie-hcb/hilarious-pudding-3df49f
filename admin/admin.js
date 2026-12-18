@@ -9,8 +9,8 @@
   function setLoginMessage(msg,kind=""){ $("loginMessage").textContent=msg; $("loginMessage").className="message "+kind; }
   async function verifyAdmin(){
     const {data:{user},error}=await sb.auth.getUser(); if(error||!user) return false;
-    const {data,isError}=await sb.rpc("is_admin");
-    if(isError) throw isError;
+    const {data,error:roleError}=await sb.rpc("is_admin");
+    if(roleError) throw roleError;
     if(data!==true) return false;
     state.user=user; return true;
   }
