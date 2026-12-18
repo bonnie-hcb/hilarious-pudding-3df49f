@@ -122,8 +122,9 @@
     if(action==="close"&&!confirm("Close this accounting day? A closed day cannot be reopened or edited. Reconciliation will remain pending until checked."))return;
     if(action==="refresh"){state.accountingDate=$("accountingDate").value||pacificToday();await loadAccountingDay();return;}
     if(action==="reconcile"){
-      const amount=Number($("acctStatementAmount").value);
-      if(!Number.isFinite(amount)){say("Enter the statement amount in dollars.","error");return;}
+      const rawAmount=$("acctStatementAmount").value.trim();
+      const amount=Number(rawAmount);
+      if(rawAmount===""||!Number.isFinite(amount)){say("Enter the statement amount in dollars.","error");return;}
       btn.disabled=true;
       try{
         const {data,error}=await sb.rpc("admin_record_accounting_reconciliation",{
