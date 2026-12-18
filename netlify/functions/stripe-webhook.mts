@@ -81,6 +81,26 @@ async function handleSession(event: any): Promise<Outcome> {
     p_status: target,
     p_details: details,
   })
+
+  // Only a signed, successful Stripe event may create a verified Stripe ledger row.
+  // The RPC is service-role-only and idempotent by payment-intent reference.
+  if (target === 'succeeded') {
+    const amount = Number(session.amount_total)
+    const occurredAt = Number(event.created)
+    if (!payment.order_id || !Number.isSafeInteger(amount) || amount <= 0 ||
+        !Number.isSafeInteger(occurredAt) || occurredAt <= 0) {
+      throw new Error('Successful Stripe event is missing its order, amount, or event timestamp')
+    }
+    await rpc('service_record_stripe_payment_ledger', {
+      p_order_id: payment.order_id,
+      p_amount_cents: amount,
+      p_currency: session.currency,
+      p_occurred_at: new Date(occurredAt * 1000).toISOString(),
+      p_source_reference: intentId ? `stripe-payment-intent:${intentId}` : `stripe-checkout-session:${session.id}`,
+      p_event_id: event.id,
+    })
+  }
+
   return { status: 'processed', paymentId: payment.id, note: result?.applied ? undefined : `transition ${result?.from}->${result?.to} skipped` }
 }
 
