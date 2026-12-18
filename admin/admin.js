@@ -207,7 +207,7 @@
       if(typeof v==="string"&&/^[=+@\\-]/.test(s))s="'"+s;
       return '"'+s.replace(/"/g,'""')+'"';
     };
-    const csv="\\uFEFF"+rows.map(row=>row.map(cell).join(",")).join("\\r\\n");
+    const csv="\uFEFF"+rows.map(row=>row.map(cell).join(",")).join("\r\n");
     const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),a=document.createElement("a");
     a.href=url;a.download="Rental-Compliance-Closing-"+state.accountingDate+".csv";
