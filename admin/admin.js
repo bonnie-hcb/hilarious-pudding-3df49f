@@ -2,7 +2,7 @@
   "use strict";
   const sb = window.RC && window.RC.sb;
   const $ = (id) => document.getElementById(id);
-  const state = { user:null, orders:[], view:"orders", employees:[], accountingDate:null, accountingDay:null, accountingError:"" };
+  const state = { user:null, orders:[], inspectors:[], view:"orders", employees:[], accountingDate:null, accountingDay:null, accountingError:"" };
   const money = (c) => "$"+(Number(c||0)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   const esc = (v) => String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function say(msg,kind=""){ $("notice").textContent=msg; $("notice").className="message "+kind; }
@@ -24,15 +24,40 @@
   }
   async function loadOrders(){
     say("Loading authorized order records…");
-    const {data,error}=await sb.rpc("admin_list_orders");
-    if(error) throw error;
-    const rows=Array.isArray(data)?data:[];
+    const [orderResult,userResult]=await Promise.all([sb.rpc("admin_list_orders"),sb.rpc("admin_list_users")]);
+    if(orderResult.error)throw orderResult.error;
+    if(userResult.error)throw userResult.error;
+    const rows=Array.isArray(orderResult.data)?orderResult.data:[];
+    state.inspectors=(Array.isArray(userResult.data)?userResult.data:[]).filter(u=>u.role==="inspector"&&u.is_inspector_record&&u.active);
     const ids=rows.map(o=>o.order_id||o.id).filter(Boolean);
     let details=[];
     if(ids.length){const r=await sb.from("inspection_orders").select("id,payment_status,price_cents,currency,order_source,created_at,preferred_start").in("id",ids);if(r.error)throw r.error;details=r.data||[];}
     const map=new Map(details.map(x=>[x.id,x]));
     state.orders=rows.map(o=>({...o,...(map.get(o.order_id||o.id)||{})}));
     say("Order records refreshed.","good");
+  }
+  async function handleOrderAction(action,orderId,btn){
+    btn.disabled=true;
+    try{
+      if(action==="dispatch"){
+        const {data,error}=await sb.rpc("admin_dispatch_order",{p_order:orderId,p_base_url:location.origin});
+        if(error)throw error;
+        say(data?.open_offers?("Order offered to "+data.open_offers+" eligible inspector(s)."):"No eligible inspectors matched this order's city and time.","good");
+      }else if(action==="assign"){
+        const sel=document.querySelector('[data-inspector-select="'+CSS.escape(orderId)+'"]');
+        if(!sel?.value)throw new Error("Choose an inspector first.");
+        const {data,error}=await sb.rpc("admin_assign_order",{p_order:orderId,p_inspector:sel.value,p_base_url:location.origin});
+        if(error)throw error;
+        say(data?.reassigned?"Order reassigned.":"Order assigned and inspector notified.","good");
+      }else if(action==="unassign"){
+        if(!confirm("Remove the inspector from this order?"))return;
+        const {error}=await sb.rpc("admin_unassign_order",{p_order:orderId});
+        if(error)throw error;
+        say("Inspector removed. The order is available for reassignment.","good");
+      }
+      await loadOrders();render();
+    }catch(err){say(err.message||"Order operation failed.","error");}
+    finally{btn.disabled=false;}
   }
   async function loadEmployees(){
     const body=$("employeeRows");
@@ -160,8 +185,15 @@
       const rows=state.view==="payments"?state.orders.filter(o=>o.payment_status!=="paid"):state.orders;
       const paid=state.orders.filter(o=>o.payment_status==="paid").length;
       const due=state.orders.filter(o=>o.payment_status!=="paid").reduce((n,o)=>n+Number(o.price_cents||0),0);
-      host.innerHTML='<div class="metrics">'+metric("Total orders",state.orders.length)+metric("Paid orders",paid)+metric("Unpaid / pending",state.orders.length-paid)+metric("Listed unpaid value",money(due))+'</div><div class="section-head"><h2>'+(state.view==="payments"?"Payments Due":"Orders & Dispatch")+'</h2><span class="muted">'+rows.length+' records</span></div><div class="toolbar"><input id="orderSearch" type="search" placeholder="Search order, agent, ZIP, city, address…"><span class="muted">Live records from the inspection system</span></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Property</th><th>Package</th><th>Appointment</th><th>Payment</th><th>Assigned agent</th></tr></thead><tbody id="orderRows"></tbody></table></div>';
-      const draw=(q="")=>{const filtered=rows.filter(o=>[o.order_number,o.street_address,o.city,o.zip_code,o.inspector_name,o.landlord_name,o.order_id].join(" ").toLowerCase().includes(q));$("orderRows").innerHTML=filtered.length?filtered.map(o=>'<tr><td><strong>'+esc(o.order_number||o.order_id||"—")+'</strong></td><td>'+esc([o.street_address,o.city,o.state,o.zip_code].filter(Boolean).join(", ")||"—")+'</td><td>'+esc(o.package_label||o.package_code||o.inspection_type||"—")+'</td><td>'+esc(o.starts_at||o.preferred_start||"Schedule later")+'</td><td><span class="pill '+(o.payment_status==="paid"?"paid":"pending")+'">'+esc(o.payment_status||"unknown")+'</span><br>'+money(o.price_cents)+'</td><td>'+esc(o.inspector_name||"Unassigned")+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No matching orders.</td></tr>';};
+      host.innerHTML='<div class="metrics">'+metric("Total orders",state.orders.length)+metric("Paid orders",paid)+metric("Unpaid / pending",state.orders.length-paid)+metric("Listed unpaid value",money(due))+'</div><div class="section-head"><h2>'+(state.view==="payments"?"Payments Due":"Orders & Dispatch")+'</h2><span class="muted">'+rows.length+' records</span></div><div class="toolbar"><input id="orderSearch" type="search" placeholder="Search order, agent, ZIP, city, address…"><span class="muted">Dispatch and assignment remain blocked until payment is confirmed.</span></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Property</th><th>Package</th><th>Appointment</th><th>Payment</th><th>Assigned agent</th><th>Dispatch controls</th></tr></thead><tbody id="orderRows"></tbody></table></div>';
+      const draw=(q="")=>{const filtered=rows.filter(o=>[o.order_number,o.street_address,o.city,o.zip_code,o.inspector_name,o.landlord_name,o.order_id].join(" ").toLowerCase().includes(q));$("orderRows").innerHTML=filtered.length?filtered.map(o=>{
+        const id=esc(o.order_id||o.id), closed=["completed","cancelled"].includes(o.status), paidOrder=o.payment_status==="paid";
+        const options='<option value="">Choose inspector…</option>'+state.inspectors.map(u=>'<option value="'+esc(u.user_id)+'" '+(u.user_id===o.assigned_inspector_id?"selected":"")+'>'+esc(u.full_name||u.email||"Inspector")+'</option>').join("");
+        const assignControl=!closed?'<select data-inspector-select="'+id+'" '+(!paidOrder?"disabled":"")+'>'+options+'</select><button type="button" class="secondary" data-order-action="assign" data-order-id="'+id+'" '+(!paidOrder?"disabled":"")+'>'+(o.assigned_inspector_id?"Reassign":"Assign")+'</button>':'';
+        const dispatchControl=!closed&&!o.assigned_inspector_id?'<button type="button" class="secondary" data-order-action="dispatch" data-order-id="'+id+'" '+(!paidOrder?"disabled":"")+'>Dispatch</button>':'';
+        const unassignControl=!closed&&o.assigned_inspector_id?'<button type="button" class="secondary" data-order-action="unassign" data-order-id="'+id+'">Unassign</button>':'';
+        return '<tr><td><strong>'+esc(o.order_number||o.order_id||"—")+'</strong></td><td>'+esc([o.street_address,o.city,o.state,o.zip_code].filter(Boolean).join(", ")||"—")+'</td><td>'+esc(o.package_label||o.package_code||o.inspection_type||"—")+'</td><td>'+esc(o.starts_at||o.preferred_start||"Schedule later")+'</td><td><span class="pill '+(paidOrder?"paid":"pending")+'">'+esc(o.payment_status||"unknown")+'</span><br>'+money(o.price_cents)+'</td><td>'+esc(o.inspector_name||"Unassigned")+'</td><td>'+(!paidOrder?'<span class="muted">Payment required</span>':'')+dispatchControl+assignControl+unassignControl+'</td></tr>';
+      }).join(""):'<tr><td colspan="7" class="empty">No matching orders.</td></tr>';};
       draw();$("orderSearch").addEventListener("input",e=>draw(e.target.value.toLowerCase()));return;
     }
     if(state.view==="employees"){
@@ -179,6 +211,8 @@
   $("mainNav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(!b)return;state.view=b.dataset.view;render();});
   $("view").addEventListener("click",e=>{
     if(e.target.id==="grantEmployeeBtn"){grantEmployee();return;}
+    const orderBtn=e.target.closest("button[data-order-action]");
+    if(orderBtn){handleOrderAction(orderBtn.dataset.orderAction,orderBtn.dataset.orderId,orderBtn);return;}
     const btn=e.target.closest("button[data-revoke-employee]");
     if(btn){revokeEmployee(btn.dataset.revokeEmployee,btn);return;}
     const resolve=e.target.closest("button[data-entry-resolve]");
