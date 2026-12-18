@@ -205,6 +205,9 @@
       host.innerHTML='<div class="section-head"><h2>'+(state.view==="bookkeeper"?"Bookkeeper (CY)":"Audit Log")+'</h2><span class="muted">Administrator-only financial records</span></div><div id="accountingPanel"><p class="muted">Loading accounting records…</p></div>';
       loadAccountingDay();return;
     }
+    if(state.view==="billing"){
+      host.innerHTML='<div class="section-head"><h2>Billing</h2></div><div class="callout"><strong>Administrator-only billing controls</strong><p>Billing summaries, refunds, invoice adjustments, and payment processor fees will be connected here after the Stripe and bank transaction feeds are integrated. No amounts or billing events are invented.</p></div>';return;
+    }
     host.innerHTML='<div class="section-head"><h2>User Activity</h2></div><div class="callout"><strong>Administrator-only activity history</strong><p>User activity history is not connected yet. No activity records are fabricated.</p></div>';
   }
   $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;setLoginMessage("Signing in…");try{const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;if(!await verifyAdmin()){await sb.auth.signOut();throw new Error("This account is not authorized for the Operations Cockpit. Contact an administrator.");}await showSession();}catch(err){setLoginMessage(err.message||"Sign-in failed.","error");}finally{btn.disabled=false;}});
