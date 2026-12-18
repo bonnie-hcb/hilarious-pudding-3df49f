@@ -2,7 +2,7 @@
   "use strict";
   const sb = window.RC && window.RC.sb;
   const $ = (id) => document.getElementById(id);
-  const state = { user:null, orders:[], inspectors:[], view:"orders", employees:[], accountingDate:null, accountingDay:null, accountingError:"" };
+  const state = { user:null, orders:[], inspectors:[], view:"orders", employees:[], accountingDate:null, accountingDay:null, accountingError:"", reportPeriod:"monthly", reportData:null, reportError:"" };
   const money = (c) => "$"+(Number(c||0)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
   const esc = (v) => String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function say(msg,kind=""){ $("notice").textContent=msg; $("notice").className="message "+kind; }
