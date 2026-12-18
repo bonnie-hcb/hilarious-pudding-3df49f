@@ -15,7 +15,7 @@
     if (!token) throw Object.assign(new Error("Please sign in again."), { code: "UNAUTHENTICATED" });
     let res;
     try {
-      res = await fetch("/api/create-checkout", {
+      res = await fetch("https://rental-compliance-payment-api.onrender.com/api/create-checkout", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: "Bearer " + token },
         body: JSON.stringify({ order_id: orderId }),
