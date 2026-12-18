@@ -91,7 +91,7 @@
     const controls=state.view==="bookkeeper"
       ?'<div class="toolbar"><button type="button" data-acct-action="open" class="secondary">Open selected day</button><button type="button" data-acct-action="close">Close selected day</button><span class="muted">Current-day close is blocked until 11:59 PM Pacific.</span></div>'
       :'';
-    const rows=entries.length?entries.map(x=>'<tr><td>'+esc(x.occurred_at?new Date(x.occurred_at).toLocaleString():"—")+'</td><td>'+esc(x.entry_type)+'</td><td>'+esc(x.source)+'</td><td>'+esc(x.source_reference||"—")+'</td><td>'+esc(x.entry_status)+'</td><td>'+money(x.amount_cents)+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No ledger entries recorded for this date.</td></tr>';
+    const rows=entries.length?entries.map(x=>'<tr><td>'+esc(x.occurred_at?new Date(x.occurred_at).toLocaleString():"—")+'</td><td>'+esc(x.entry_type)+'</td><td>'+esc(x.source)+'</td><td>'+esc(x.source_reference||"—")+'</td><td>'+esc(x.entry_status)+'</td><td>'+money(x.amount_cents)+'</td><td>'+(x.entry_status==="pending"?'<button type="button" class="secondary" data-entry-resolve="'+esc(x.id)+'" data-final-status="verified">Verify</button> <button type="button" class="secondary" data-entry-resolve="'+esc(x.id)+'" data-final-status="voided">Void</button>':'—')+'</td></tr>').join(""):'<tr><td colspan="7" class="empty">No ledger entries recorded for this date.</td></tr>';
     const reconciliations=Array.isArray(d.reconciliations)?d.reconciliations:[];
     const reconciliationRows=reconciliations.length?reconciliations.map(x=>'<tr><td>'+esc(x.source)+'</td><td>'+money(x.statement_cents)+'</td><td>'+money(x.ledger_cents)+'</td><td>'+money(x.variance_cents)+'</td><td><span class="pill '+(x.reconciliation_status==="matched"?"paid":"pending")+'">'+esc(x.reconciliation_status)+'</span></td><td>'+esc(x.statement_reference||"—")+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No source statements reconciled yet.</td></tr>';
     const reconcileForm=state.view==="bookkeeper"&&closed
@@ -104,7 +104,19 @@
       reconcileForm+
       '<div class="section-head"><h2>Source Reconciliation History</h2></div><div class="table-wrap"><table><thead><tr><th>Source</th><th>Statement</th><th>Ledger</th><th>Variance</th><th>Status</th><th>Reference</th></tr></thead><tbody>'+reconciliationRows+'</tbody></table></div>'+
       '<div class="section-head"><h2>'+(state.view==="audit"?"Accounting Ledger Audit Trail":"Daily Ledger")+'</h2><span class="muted">'+entries.length+" entries shown"+(entries.length===500?" · limit 500":"")+'</span></div>'+
-      '<div class="table-wrap"><table><thead><tr><th>Occurred</th><th>Type</th><th>Source</th><th>Reference</th><th>Status</th><th>Amount</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+      '<div class="table-wrap"><table><thead><tr><th>Occurred</th><th>Type</th><th>Source</th><th>Reference</th><th>Status</th><th>Amount</th><th>Resolve</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+  async function resolveAccountingEntry(entryId,finalStatus,btn){
+    if(finalStatus==="voided"&&!confirm("Void this pending ledger entry? The decision will be permanently recorded in the audit history."))return;
+    const note=prompt("Add a short audit note (optional):")||null;
+    btn.disabled=true;
+    try{
+      const {error}=await sb.rpc("admin_resolve_accounting_entry",{p_entry_id:entryId,p_final_status:finalStatus,p_note:note});
+      if(error)throw error;
+      say("Ledger entry "+finalStatus+". The original record remains preserved.","good");
+      await loadAccountingDay();
+    }catch(err){say(err.message||"Could not resolve ledger entry.","error");}
+    finally{btn.disabled=false;}
   }
   async function accountingAction(action,btn){
     if(action==="close"&&!confirm("Close this accounting day? A closed day cannot be reopened or edited. Reconciliation will remain pending until checked."))return;
@@ -165,6 +177,8 @@
     if(e.target.id==="grantEmployeeBtn"){grantEmployee();return;}
     const btn=e.target.closest("button[data-revoke-employee]");
     if(btn){revokeEmployee(btn.dataset.revokeEmployee,btn);return;}
+    const resolve=e.target.closest("button[data-entry-resolve]");
+    if(resolve){resolveAccountingEntry(resolve.dataset.entryResolve,resolve.dataset.finalStatus,resolve);return;}
     const acct=e.target.closest("button[data-acct-action]");
     if(acct)accountingAction(acct.dataset.acctAction,acct);
   });
