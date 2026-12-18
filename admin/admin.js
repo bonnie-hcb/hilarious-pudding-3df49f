@@ -106,6 +106,36 @@
     }catch(err){state.accountingDay=null;state.accountingError=err.message||"Accounting data is not available yet.";}
     drawAccountingPanel();
   }
+  async function loadAccountingReport(){
+    try{
+      const {data,error}=await sb.rpc("admin_get_accounting_report",{p_period:state.reportPeriod,p_start_date:null,p_end_date:null});
+      if(error)throw error;
+      state.reportData=data||null;state.reportError="";
+    }catch(err){state.reportData=null;state.reportError=err.message||"Accounting reports are not available yet.";}
+    drawAccountingReport();
+  }
+  function drawAccountingReport(){
+    const panel=$("reportPanel");if(!panel)return;
+    if(state.reportError){
+      panel.innerHTML='<div class="callout"><strong>Accounting reports are not connected</strong><p>'+esc(state.reportError)+'</p><p>Apply the accounting reporting migration after the ledger foundation has been reviewed and tested. No totals are estimated.</p></div>';
+      return;
+    }
+    const report=state.reportData||{},rows=Array.isArray(report.rows)?report.rows:[];
+    const total=rows.reduce((a,r)=>({
+      net:a.net+Number(r.verified_net_cents||0),
+      closed:a.closed+Number(r.closed_days||0),
+      balanced:a.balanced+Number(r.balanced_days||0),
+      pending:a.pending+Number(r.pending_entry_count||0),
+      variance:a.variance+Number(r.variance_days||0)
+    }),{net:0,closed:0,balanced:0,pending:0,variance:0});
+    const tableRows=rows.length?rows.map(r=>{
+      const sources=Object.entries(r.source_totals||{}).map(([name,v])=>esc(name)+': '+money(v.verified_net_cents||0)).join(' · ')||'—';
+      return '<tr><td>'+esc(r.period_start)+' – '+esc(r.period_end)+'</td><td>'+esc(r.business_days)+'</td><td>'+esc(r.closed_days)+'</td><td>'+esc(r.balanced_days)+'</td><td>'+esc(r.variance_days)+'</td><td>'+esc(r.review_required_days)+'</td><td>'+money(r.verified_net_cents)+'</td><td>'+esc(r.pending_entry_count)+'</td><td>'+sources+'</td></tr>';
+    }).join(''):'<tr><td colspan="9" class="empty">No accounting days are recorded in this date range.</td></tr>';
+    panel.innerHTML='<div class="metrics">'+metric("Verified net",money(total.net))+metric("Closed days",total.closed)+metric("Balanced days",total.balanced)+metric("Days with variance",total.variance)+metric("Pending entries",total.pending)+'</div>'+
+      '<div class="callout"><strong>Report range</strong><p>'+esc(report.start_date||'—')+' through '+esc(report.end_date||'—')+'. Only verified ledger entries are included in net totals. Pending and voided entries remain separately counted.</p></div>'+
+      '<div class="table-wrap"><table><thead><tr><th>Period</th><th>Days</th><th>Closed</th><th>Balanced</th><th>Variance</th><th>Review required</th><th>Verified net</th><th>Pending entries</th><th>Verified source totals</th></tr></thead><tbody>'+tableRows+'</tbody></table></div>';
+  }
   function drawAccountingPanel(){
     const panel=$("accountingPanel");if(!panel)return;
     if(state.accountingError){
@@ -205,6 +235,13 @@
       host.innerHTML='<div class="section-head"><h2>'+(state.view==="bookkeeper"?"Bookkeeper (CY)":"Audit Log")+'</h2><span class="muted">Administrator-only financial records</span></div><div id="accountingPanel"><p class="muted">Loading accounting records…</p></div>';
       loadAccountingDay();return;
     }
+    if(state.view==="reports"){
+      host.innerHTML='<div class="section-head"><h2>Accounting Reports</h2><span class="muted">Administrator-only financial reports</span></div><div class="toolbar"><label>Report period <select id="reportPeriod"><option value="daily">Daily · last 30 days</option><option value="weekly">Weekly · last 12 weeks</option><option value="monthly" selected>Monthly · last 12 months</option><option value="quarterly">Quarterly · last 8 quarters</option><option value="annual">Annual · last 5 years</option></select></label><button type="button" class="secondary" id="refreshReportBtn">Refresh report</button></div><div id="reportPanel"><p class="muted">Loading accounting report…</p></div>';
+      $("reportPeriod").value=state.reportPeriod;
+      $("reportPeriod").addEventListener("change",e=>{state.reportPeriod=e.target.value;loadAccountingReport();});
+      $("refreshReportBtn").addEventListener("click",loadAccountingReport);
+      loadAccountingReport();return;
+    }
     if(state.view==="billing"){
       host.innerHTML='<div class="section-head"><h2>Billing</h2></div><div class="callout"><strong>Administrator-only billing controls</strong><p>Billing summaries, refunds, invoice adjustments, and payment processor fees will be connected here after the Stripe and bank transaction feeds are integrated. No amounts or billing events are invented.</p></div>';return;
     }
@@ -223,7 +260,7 @@
     const acct=e.target.closest("button[data-acct-action]");
     if(acct)accountingAction(acct.dataset.acctAction,acct);
   });
-  $("refreshBtn").addEventListener("click",async()=>{try{await loadOrders();if(state.view==="bookkeeper"||state.view==="audit")await loadAccountingDay();else render();}catch(e){say(e.message||"Unable to refresh data.","error");}});
+  $("refreshBtn").addEventListener("click",async()=>{try{if(state.view==="bookkeeper"||state.view==="audit")await loadAccountingDay();else if(state.view==="reports")await loadAccountingReport();else{await loadOrders();render();}}catch(e){say(e.message||"Unable to refresh data.","error");}});
   async function boot(){if(!sb){setLoginMessage("Secure connection could not initialize.","error");return;}try{if(await verifyAdmin())await showSession();}catch(e){setLoginMessage("Access verification failed. Please sign in again.","error");}}
   boot();
 })();
