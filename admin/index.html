@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rental Compliance Inc. — Operations Cockpit</title>
+<link rel="stylesheet" href="/admin/admin.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/rc-supabase.js"></script>
+<script defer src="/admin/admin.js"></script>
+</head>
+<body>
+<header class="topbar"><div><div class="brand">RC <span>RENTAL COMPLIANCE INC.</span></div><small>Operations Cockpit · CA Entity B20260436295</small></div><div id="sessionArea"></div></header>
+<main>
+<section id="loginPanel" class="panel login">
+<h1>Admin &amp; Employee Sign In</h1><p>Private business operations. Authorized personnel only.</p>
+<form id="loginForm"><label>Email<input id="email" type="email" autocomplete="username" required></label><label>Password<input id="password" type="password" autocomplete="current-password" required></label><button type="submit">Sign in securely</button></form><p id="loginMessage" class="message" role="status"></p>
+</section>
+<section id="cockpit" hidden>
+<div class="welcome"><div><p class="eyebrow">OPERATIONS COCKPIT</p><h1 id="welcomeTitle">Business operations</h1><p id="roleLabel">Authorized access</p></div><button id="refreshBtn" class="secondary">Refresh data</button></div>
+<nav id="mainNav" class="nav"><button data-view="orders" class="active">Orders &amp; Dispatch</button><button data-view="payments">Payments Due</button><button data-view="bookkeeper">Bookkeeper (CY)</button><button data-view="audit">Audit Log</button><button data-view="activity">User Activity</button></nav>
+<div id="notice" class="message" role="status"></div>
+<div id="view"></div>
+</section>
+</main>
+<footer>Rental Compliance Inc. · Private Operations Dashboard</footer>
+</body></html>
