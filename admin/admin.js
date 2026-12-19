@@ -94,7 +94,9 @@
         // Keep the same key after a network/timeout failure so a retry cannot
         // create a second receipt. A successful request clears the saved key.
         const paymentFingerprint=JSON.stringify([orderId,method,cents,reference.trim(),note||null]);
-        const retrySlot="rci-offline-payment:"+btoa(unescape(encodeURIComponent(paymentFingerprint)));
+        const fingerprintBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(paymentFingerprint));
+        const fingerprint=Array.from(new Uint8Array(fingerprintBytes)).map(x=>x.toString(16).padStart(2,"0")).join("");
+        const retrySlot="rci-offline-payment:"+fingerprint;
         let idempotencyKey=sessionStorage.getItem(retrySlot);
         if(!idempotencyKey){
           idempotencyKey=crypto.randomUUID();
