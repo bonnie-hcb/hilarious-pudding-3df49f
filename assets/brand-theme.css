@@ -1,5 +1,8 @@
 /* Rental Compliance Inc. shared brand theme — aligned with Operations Cockpit */
 :root{
+  --primary:#1e5aa8;--primary-dark:#102b45;--accent:#167447;--accent-dark:#125c3a;
+  --bg:#f3f6f9;--card:#ffffff;--text:#172536;--muted:#64748b;--border:#d9e1e9;
+
   --navy:#102b45;--blue:#1e5aa8;--ink:#172536;--muted:#64748b;
   --line:#d9e1e9;--bg:#f3f6f9;--white:#fff;
   --green:#167447;--amber:#9a5b00;--red:#a32c2c;
