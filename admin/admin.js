@@ -309,7 +309,7 @@
     host.innerHTML='<div class="section-head"><h2>User Activity</h2></div><div class="callout"><strong>Administrator-only activity history</strong><p>User activity history is not connected yet. No activity records are fabricated.</p></div>';
   }
   $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;setLoginMessage("Signing in…");try{const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;if(!await verifyAccess()){await sb.auth.signOut();throw new Error("This account is not authorized for the Operations Cockpit. Contact an administrator.");}await showSession();}catch(err){setLoginMessage(err.message||"Sign-in failed.","error");}finally{btn.disabled=false;}});
-  $("mainNav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(!b)return;state.view=b.dataset.view;render();});
+  $("mainNav").addEventListener("click",e=>{const b=e.target.closest("button[data-view]");if(!b)return;if(!state.isAdmin&&b.dataset.view!=="orders")return;state.view=b.dataset.view;render();});
   $("view").addEventListener("click",e=>{
     if(e.target.id==="grantEmployeeBtn"){grantEmployee();return;}
     const orderBtn=e.target.closest("button[data-order-action]");
