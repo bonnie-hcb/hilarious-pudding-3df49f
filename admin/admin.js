@@ -60,14 +60,17 @@
     btn.disabled=true;
     try{
       const prefix=state.isAdmin?"admin_":"employee_";
-      if(action==="override"){
-        if(!state.isAdmin)throw new Error("Only administrators can authorize a payment override.");
-        const reason=prompt("Explain why this unpaid order is being authorized for dispatch or assignment. This reason is permanently recorded in the audit trail:");
+      if(action==="override"||action==="revoke_override"){
+        if(!state.isAdmin)throw new Error("Only administrators can manage payment overrides.");
+        const reason=prompt(action==="override"
+          ?"Explain why this unpaid order is being authorized for dispatch or assignment. This reason is permanently recorded in the audit trail:"
+          :"Explain why this administrator payment override is being revoked. This reason is permanently recorded:");
         if(reason===null)return;
         if(reason.trim().length<10)throw new Error("Enter a reason of at least 10 characters.");
-        const {error}=await sb.rpc("admin_override_payment_gate",{p_order:orderId,p_reason:reason.trim()});
+        const rpc=action==="override"?"admin_override_payment_gate":"admin_revoke_payment_gate_override";
+        const {error}=await sb.rpc(rpc,{p_order:orderId,p_reason:reason.trim()});
         if(error)throw error;
-        say("Administrator payment override recorded. The order remains unpaid.","good");
+        say(action==="override"?"Administrator payment override recorded. The order remains unpaid.":"Administrator payment override revoked.","good");
       }else if(action==="dispatch"){
         const {data,error}=await sb.rpc(prefix+"dispatch_order",{p_order:orderId,p_base_url:location.origin});
         if(error)throw error;
@@ -293,7 +296,7 @@
         const options='<option value="">Choose inspector…</option>'+state.inspectors.map(u=>'<option value="'+esc(u.user_id)+'" '+(u.user_id===o.assigned_inspector_id?"selected":"")+'>'+esc(u.full_name||u.email||"Inspector")+'</option>').join("");
         const assignControl=!closed?'<select data-inspector-select="'+id+'" '+(!adminCanProceed?"disabled":"")+'>'+options+'</select><button type="button" class="secondary" data-order-action="assign" data-order-id="'+id+'" '+(!adminCanProceed?"disabled":"")+'>'+(o.assigned_inspector_id?"Reassign":"Assign")+'</button>':'';
         const dispatchControl=!closed&&!o.assigned_inspector_id?'<button type="button" class="secondary" data-order-action="dispatch" data-order-id="'+id+'" '+(!adminCanProceed?"disabled":"")+'>Dispatch</button>':'';
-        const overrideControl=state.isAdmin&&!paidOrder&&!closed?'<button type="button" class="secondary" data-order-action="override" data-order-id="'+id+'">'+(o.payment_override_active?"Override authorized":"Admin payment override")+'</button>':'';
+        const overrideControl=state.isAdmin&&!paidOrder&&!closed?'<button type="button" class="secondary" data-order-action="'+(o.payment_override_active?"revoke_override":"override")+'" data-order-id="'+id+'">'+(o.payment_override_active?"Revoke admin override":"Admin payment override")+'</button>':'';
         const unassignControl=!closed&&o.assigned_inspector_id?'<button type="button" class="secondary" data-order-action="unassign" data-order-id="'+id+'">Unassign</button>':'';
         const serviceArea=state.isAdmin?[o.street_address,o.city,o.state,o.zip_code].filter(Boolean).join(", "):[o.city,o.state,o.zip_code].filter(Boolean).join(", ");
         const paymentCell='<span class="pill '+(paidOrder?"paid":"pending")+'">'+esc(o.payment_status||"unknown")+'</span>'+(state.isAdmin?'<br>'+money(o.price_cents):"");
