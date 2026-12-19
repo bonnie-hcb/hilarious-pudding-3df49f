@@ -91,13 +91,26 @@
         const adminNote=prompt("Additional administrator note (optional):")||"";
         const note=[payerName.trim()?"Payer: "+payerName.trim():null,payerPhone?"Payer phone: "+payerPhone:null,adminNote.trim()?"Admin note: "+adminNote.trim():null].filter(Boolean).join(" | ");
         if(!confirm("Confirm that this "+method.toUpperCase()+" payment has actually been received. The payment and accounting ledger will be updated and audited."))return;
+        // Keep the same key after a network/timeout failure so a retry cannot
+        // create a second receipt. A successful request clears the saved key.
+        const paymentFingerprint=JSON.stringify([orderId,method,cents,reference.trim(),note||null]);
+        const retrySlot="rci-offline-payment:"+btoa(unescape(encodeURIComponent(paymentFingerprint)));
+        let idempotencyKey=sessionStorage.getItem(retrySlot);
+        if(!idempotencyKey){
+          idempotencyKey=crypto.randomUUID();
+          sessionStorage.setItem(retrySlot,idempotencyKey);
+        }
         const {data,error}=await sb.rpc("admin_record_order_payment",{
-          p_order:orderId,p_method:method,p_amount_cents:cents,p_reference:reference.trim(),p_note:note||null
+          p_order:orderId,p_method:method,p_amount_cents:cents,p_reference:reference.trim(),
+          p_note:note||null,p_idempotency_key:idempotencyKey
         });
         if(error)throw error;
-        say(data?.payment_status==="paid"
-          ?"Payment recorded. Order is now PAID and can be dispatched or assigned."
-          :"Payment recorded. Remaining balance: "+money(data?.remaining_cents)+". Dispatch remains locked until paid in full.","good");
+        sessionStorage.removeItem(retrySlot);
+        say(data?.idempotent_replay
+          ?"Payment was already recorded. No duplicate receipt or ledger entry was created."
+          :data?.payment_status==="paid"
+            ?"Payment recorded. Order is now PAID and can be dispatched or assigned."
+            :"Payment recorded. Remaining balance: "+money(data?.remaining_cents)+". Dispatch remains locked until paid in full.","good");
       }else if(action==="override"||action==="revoke_override"){
         if(!state.isAdmin)throw new Error("Only administrators can manage payment overrides.");
         const reason=prompt(action==="override"
