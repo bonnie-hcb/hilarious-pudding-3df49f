@@ -60,7 +60,45 @@
     btn.disabled=true;
     try{
       const prefix=state.isAdmin?"admin_":"employee_";
-      if(action==="override"||action==="revoke_override"){
+      if(action==="record_payment"){
+        if(!state.isAdmin)throw new Error("Only administrators can record offline payments.");
+        const order=state.orders.find(o=>(o.order_id||o.id)===orderId);
+        if(!order)throw new Error("Order details are not loaded. Refresh and try again.");
+        if(order.payment_status==="paid")throw new Error("This order is already marked paid.");
+        if(!Number.isFinite(Number(order.price_cents))||Number(order.price_cents)<=0)throw new Error("Set a valid order price before recording payment.");
+        const methodInput=prompt("Payment received by: enter CHECK or ZELLE.");
+        if(methodInput===null)return;
+        const method=methodInput.trim().toLowerCase();
+        if(!["check","zelle"].includes(method))throw new Error("Enter CHECK or ZELLE. Card payments must be confirmed by Stripe.");
+        const amountInput=prompt("Amount actually received in dollars:",(Number(order.price_cents)/100).toFixed(2));
+        if(amountInput===null)return;
+        const amount=Number(amountInput.replace(/[$, ]/g,""));
+        const cents=Math.round(amount*100);
+        if(!Number.isFinite(amount)||amount<=0||!Number.isSafeInteger(cents)||Math.abs(amount*100-cents)>0.000001)throw new Error("Enter a valid amount with no more than two decimal places.");
+        let payerName="",payerPhone="",reference="";
+        if(method==="zelle"){
+          payerName=prompt("Zelle sender's full name (the customer must provide this over the phone):")||"";
+          if(payerName.trim().length<2)throw new Error("Enter the Zelle sender's full name.");
+          payerPhone=prompt("Zelle sender's phone number (provided over the phone):")||"";
+          const digits=payerPhone.replace(/\\D/g,"");
+          if(!(digits.length===10||(digits.length===11&&digits.startsWith("1"))))throw new Error("Enter the sender's valid 10-digit US phone number.");
+          payerPhone=digits.length===11?digits.slice(1):digits;
+          reference=prompt("Zelle transaction/reference ID (optional):")||"";
+        }else{
+          payerName=prompt("Name written on the check (optional):")||"";
+          reference=prompt("Check number (optional):")||"";
+        }
+        const adminNote=prompt("Additional administrator note (optional):")||"";
+        const note=[payerName.trim()?"Payer: "+payerName.trim():null,payerPhone?"Payer phone: "+payerPhone:null,adminNote.trim()?"Admin note: "+adminNote.trim():null].filter(Boolean).join(" | ");
+        if(!confirm("Confirm that this "+method.toUpperCase()+" payment has actually been received. The payment and accounting ledger will be updated and audited."))return;
+        const {data,error}=await sb.rpc("admin_record_order_payment",{
+          p_order:orderId,p_method:method,p_amount_cents:cents,p_reference:reference.trim(),p_note:note||null
+        });
+        if(error)throw error;
+        say(data?.payment_status==="paid"
+          ?"Payment recorded. Order is now PAID and can be dispatched or assigned."
+          :"Payment recorded. Remaining balance: "+money(data?.remaining_cents)+". Dispatch remains locked until paid in full.","good");
+      }else if(action==="override"||action==="revoke_override"){
         if(!state.isAdmin)throw new Error("Only administrators can manage payment overrides.");
         const reason=prompt(action==="override"
           ?"Explain why this unpaid order is being authorized for dispatch or assignment. This reason is permanently recorded in the audit trail:"
@@ -296,11 +334,13 @@
         const options='<option value="">Choose inspector…</option>'+state.inspectors.map(u=>'<option value="'+esc(u.user_id)+'" '+(u.user_id===o.assigned_inspector_id?"selected":"")+'>'+esc(u.full_name||u.email||"Inspector")+'</option>').join("");
         const assignControl=!closed?'<select data-inspector-select="'+id+'" '+(!adminCanProceed?"disabled":"")+'>'+options+'</select><button type="button" class="secondary" data-order-action="assign" data-order-id="'+id+'" '+(!adminCanProceed?"disabled":"")+'>'+(o.assigned_inspector_id?"Reassign":"Assign")+'</button>':'';
         const dispatchControl=!closed&&!o.assigned_inspector_id?'<button type="button" class="secondary" data-order-action="dispatch" data-order-id="'+id+'" '+(!adminCanProceed?"disabled":"")+'>Dispatch</button>':'';
+        const recordPaymentControl=state.isAdmin&&!paidOrder&&!closed
+          ?(Number(o.price_cents)>0?'<button type="button" class="secondary" data-order-action="record_payment" data-order-id="'+id+'">Record check / Zelle</button>':'<button type="button" class="secondary" disabled title="Set the order price first">Record payment · price required</button>'):'';
         const overrideControl=state.isAdmin&&!paidOrder&&!closed?'<button type="button" class="secondary" data-order-action="'+(o.payment_override_active?"revoke_override":"override")+'" data-order-id="'+id+'">'+(o.payment_override_active?"Revoke admin override":"Admin payment override")+'</button>':'';
         const unassignControl=!closed&&o.assigned_inspector_id?'<button type="button" class="secondary" data-order-action="unassign" data-order-id="'+id+'">Unassign</button>':'';
         const serviceArea=state.isAdmin?[o.street_address,o.city,o.state,o.zip_code].filter(Boolean).join(", "):[o.city,o.state,o.zip_code].filter(Boolean).join(", ");
         const paymentCell='<span class="pill '+(paidOrder?"paid":"pending")+'">'+esc(o.payment_status||"unknown")+'</span>'+(state.isAdmin?'<br>'+money(o.price_cents):"");
-        return '<tr><td><strong>'+esc(o.order_number||o.order_id||"—")+'</strong></td><td>'+esc(serviceArea||"—")+'</td><td>'+esc(o.package_label||o.package_code||o.inspection_type||"—")+'</td><td>'+esc(o.starts_at||o.preferred_start||"Schedule later")+'</td><td>'+paymentCell+(state.isAdmin&&o.payment_override_active?'<br><span class="pill pending">Admin override active · still unpaid</span>':"")+'</td><td>'+esc(o.inspector_name||"Unassigned")+'</td><td>'+(!paidOrder?'<span class="muted">Payment required</span>':'')+overrideControl+dispatchControl+assignControl+unassignControl+'</td></tr>';
+        return '<tr><td><strong>'+esc(o.order_number||o.order_id||"—")+'</strong></td><td>'+esc(serviceArea||"—")+'</td><td>'+esc(o.package_label||o.package_code||o.inspection_type||"—")+'</td><td>'+esc(o.starts_at||o.preferred_start||"Schedule later")+'</td><td>'+paymentCell+(state.isAdmin&&o.payment_override_active?'<br><span class="pill pending">Admin override active · still unpaid</span>':"")+'</td><td>'+esc(o.inspector_name||"Unassigned")+'</td><td>'+(!paidOrder?'<span class="muted">Payment required</span>':'')+recordPaymentControl+overrideControl+dispatchControl+assignControl+unassignControl+'</td></tr>';
       }).join(""):'<tr><td colspan="7" class="empty">No matching orders.</td></tr>';};
       draw();$("orderSearch").addEventListener("input",e=>draw(e.target.value.toLowerCase()));return;
     }
