@@ -7,9 +7,16 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/assets/rc-supabase.js"></script>
 <script defer src="/admin/admin.js"></script>
+<style>
+.topbar .brand-lockup{display:flex;align-items:center;gap:12px}
+.topbar .brand-logo{display:block;width:auto;height:54px;max-width:min(52vw,260px);object-fit:contain;background:#fff;border-radius:6px;padding:3px}
+.topbar .brand-copy{display:flex;flex-direction:column;gap:2px}
+.topbar .brand-copy strong{font-size:13px;letter-spacing:.045em}
+@media(max-width:520px){.topbar .brand-logo{height:44px;max-width:44vw}.topbar .brand-copy strong{font-size:11px}}
+</style>
 </head>
 <body>
-<header class="topbar"><div><div class="brand">RC <span>RENTAL COMPLIANCE INC.</span></div><small>Operations Cockpit · CA Entity B20260436295</small></div><div id="sessionArea"></div></header>
+<header class="topbar"><div class="brand-lockup"><img class="brand-logo" src="/assets/rental-compliance-inc-official-logo.jpg" alt="Rental Compliance Inc. official house and green checkmark logo"><div class="brand-copy"><strong>OPERATIONS COCKPIT</strong><small>CA Entity B20260436295</small></div></div><div id="sessionArea"></div></header>
 <main>
 <section id="loginPanel" class="panel login">
 <h1>Admin &amp; Employee Sign In</h1><p>Private business operations. Authorized personnel only.</p>
