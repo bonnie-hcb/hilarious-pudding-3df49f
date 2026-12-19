@@ -48,14 +48,27 @@
     let details=[];
     if(ids.length){const r=await sb.from("inspection_orders").select("id,payment_status,price_cents,currency,order_source,created_at,preferred_start").in("id",ids);if(r.error)throw r.error;details=r.data||[];}
     const map=new Map(details.map(x=>[x.id,x]));
-    state.orders=rows.map(o=>({...o,...(map.get(o.order_id||o.id)||{})}));
+    state.orders=await Promise.all(rows.map(async o=>{
+      const id=o.order_id||o.id;
+      const override=await sb.rpc("admin_has_payment_gate_override",{p_order:id});
+      if(override.error)throw override.error;
+      return {...o,...(map.get(id)||{}),payment_override_active:override.data===true};
+    }));
     say("Order records refreshed.","good");
   }
   async function handleOrderAction(action,orderId,btn){
     btn.disabled=true;
     try{
       const prefix=state.isAdmin?"admin_":"employee_";
-      if(action==="dispatch"){
+      if(action==="override"){
+        if(!state.isAdmin)throw new Error("Only administrators can authorize a payment override.");
+        const reason=prompt("Explain why this unpaid order is being authorized for dispatch or assignment. This reason is permanently recorded in the audit trail:");
+        if(reason===null)return;
+        if(reason.trim().length<10)throw new Error("Enter a reason of at least 10 characters.");
+        const {error}=await sb.rpc("admin_override_payment_gate",{p_order:orderId,p_reason:reason.trim()});
+        if(error)throw error;
+        say("Administrator payment override recorded. The order remains unpaid.","good");
+      }else if(action==="dispatch"){
         const {data,error}=await sb.rpc(prefix+"dispatch_order",{p_order:orderId,p_base_url:location.origin});
         if(error)throw error;
         say(data?.open_offers?("Order offered to "+data.open_offers+" eligible inspector(s)."):"No eligible inspectors matched this order's city and time.","good");
@@ -276,14 +289,15 @@
       const employeeMetrics=!state.isAdmin;
       host.innerHTML='<div class="metrics">'+metric("Total orders",state.orders.length)+metric("Paid orders",paid)+metric("Awaiting payment",state.orders.length-paid)+(state.isAdmin?metric("Listed unpaid value",money(due)):"")+'</div><div class="section-head"><h2>'+(state.view==="payments"?"Payments Due":"Orders & Dispatch")+'</h2><span class="muted">'+rows.length+' records</span></div><div class="toolbar"><input id="orderSearch" type="search" placeholder="Search order, ZIP, city, inspector…"><span class="muted">Dispatch and assignment are blocked until payment is confirmed.</span></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Service area</th><th>Inspection</th><th>Appointment</th><th>Payment status</th><th>Assigned inspector</th><th>Dispatch controls</th></tr></thead><tbody id="orderRows"></tbody></table></div>';
       const draw=(q="")=>{const filtered=rows.filter(o=>[o.order_number,o.street_address,o.city,o.zip_code,o.inspector_name,o.landlord_name,o.order_id].join(" ").toLowerCase().includes(q));$("orderRows").innerHTML=filtered.length?filtered.map(o=>{
-        const id=esc(o.order_id||o.id), closed=["completed","cancelled"].includes(o.status), paidOrder=o.payment_status==="paid";
+        const id=esc(o.order_id||o.id), closed=["completed","cancelled"].includes(o.status), paidOrder=o.payment_status==="paid", adminCanProceed=paidOrder||(state.isAdmin&&o.payment_override_active);
         const options='<option value="">Choose inspector…</option>'+state.inspectors.map(u=>'<option value="'+esc(u.user_id)+'" '+(u.user_id===o.assigned_inspector_id?"selected":"")+'>'+esc(u.full_name||u.email||"Inspector")+'</option>').join("");
-        const assignControl=!closed?'<select data-inspector-select="'+id+'" '+(!paidOrder?"disabled":"")+'>'+options+'</select><button type="button" class="secondary" data-order-action="assign" data-order-id="'+id+'" '+(!paidOrder?"disabled":"")+'>'+(o.assigned_inspector_id?"Reassign":"Assign")+'</button>':'';
-        const dispatchControl=!closed&&!o.assigned_inspector_id?'<button type="button" class="secondary" data-order-action="dispatch" data-order-id="'+id+'" '+(!paidOrder?"disabled":"")+'>Dispatch</button>':'';
+        const assignControl=!closed?'<select data-inspector-select="'+id+'" '+(!adminCanProceed?"disabled":"")+'>'+options+'</select><button type="button" class="secondary" data-order-action="assign" data-order-id="'+id+'" '+(!adminCanProceed?"disabled":"")+'>'+(o.assigned_inspector_id?"Reassign":"Assign")+'</button>':'';
+        const dispatchControl=!closed&&!o.assigned_inspector_id?'<button type="button" class="secondary" data-order-action="dispatch" data-order-id="'+id+'" '+(!adminCanProceed?"disabled":"")+'>Dispatch</button>':'';
+        const overrideControl=state.isAdmin&&!paidOrder&&!closed?'<button type="button" class="secondary" data-order-action="override" data-order-id="'+id+'">'+(o.payment_override_active?"Override authorized":"Admin payment override")+'</button>':'';
         const unassignControl=!closed&&o.assigned_inspector_id?'<button type="button" class="secondary" data-order-action="unassign" data-order-id="'+id+'">Unassign</button>':'';
         const serviceArea=state.isAdmin?[o.street_address,o.city,o.state,o.zip_code].filter(Boolean).join(", "):[o.city,o.state,o.zip_code].filter(Boolean).join(", ");
         const paymentCell='<span class="pill '+(paidOrder?"paid":"pending")+'">'+esc(o.payment_status||"unknown")+'</span>'+(state.isAdmin?'<br>'+money(o.price_cents):"");
-        return '<tr><td><strong>'+esc(o.order_number||o.order_id||"—")+'</strong></td><td>'+esc(serviceArea||"—")+'</td><td>'+esc(o.package_label||o.package_code||o.inspection_type||"—")+'</td><td>'+esc(o.starts_at||o.preferred_start||"Schedule later")+'</td><td>'+paymentCell+'</td><td>'+esc(o.inspector_name||"Unassigned")+'</td><td>'+(!paidOrder?'<span class="muted">Payment required</span>':'')+dispatchControl+assignControl+unassignControl+'</td></tr>';
+        return '<tr><td><strong>'+esc(o.order_number||o.order_id||"—")+'</strong></td><td>'+esc(serviceArea||"—")+'</td><td>'+esc(o.package_label||o.package_code||o.inspection_type||"—")+'</td><td>'+esc(o.starts_at||o.preferred_start||"Schedule later")+'</td><td>'+paymentCell+(state.isAdmin&&o.payment_override_active?'<br><span class="pill pending">Admin override active · still unpaid</span>':"")+'</td><td>'+esc(o.inspector_name||"Unassigned")+'</td><td>'+(!paidOrder?'<span class="muted">Payment required</span>':'')+overrideControl+dispatchControl+assignControl+unassignControl+'</td></tr>';
       }).join(""):'<tr><td colspan="7" class="empty">No matching orders.</td></tr>';};
       draw();$("orderSearch").addEventListener("input",e=>draw(e.target.value.toLowerCase()));return;
     }
