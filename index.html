@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Rental Compliance — California Residential Habitability Inspections</title>
-<meta name="description" content="Fast, documented California Civil Code § 1941.1 residential habitability inspections with timestamped photo reports for landlords and property managers.">
+<meta name="description" content="Professional California rental inspections with timestamped photo reports for landlords and property managers.">
 <style>
   :root {
     --primary: #0f4c81;
@@ -124,7 +124,7 @@
     </div>
     <div class="card">
       <h3>2. Tenant Scheduling &amp; Walk-Through</h3>
-      <p style="font-size:13px;color:var(--muted);margin:0;">Your assigned inspector coordinates entry under CA Civil Code § 1954, logs every outreach update, and captures required baseline and deficiency photos.</p>
+      <p style="font-size:13px;color:var(--muted);margin:0;">Your assigned inspector coordinates the tenant appointment, logs outreach updates, and captures baseline and condition photos.</p>
     </div>
     <div class="card">
       <h3>3. QA Approval &amp; PDF Delivery</h3>
@@ -133,7 +133,7 @@
   </div>
 
   <div id="order" class="card" style="border:2px solid var(--primary);">
-    <h2 style="margin-top:0;color:var(--primary-dark);">Order a California Habitability Inspection</h2>
+    <h2 style="margin-top:0;color:var(--primary-dark);">Order a California Rental Inspection</h2>
     <p style="font-size:13px;color:var(--muted);margin-top:-6px;">Select your package below. Once you accept the Service Agreement, you will be routed to secure Stripe checkout. Your order is dispatched to a certified inspector as soon as payment is confirmed.</p>
 
     <form id="orderForm" onsubmit="handleOrderSubmit(event)">
@@ -171,7 +171,7 @@
           <input type="text" id="tenantName" required placeholder="Tenant full name (or Vacant)">
         </div>
         <div>
-          <label>Tenant Mobile Phone (For Civil Code § 1954 Scheduling) *</label>
+          <label>Tenant Mobile Phone (For Inspection Scheduling) *</label>
           <input type="tel" id="tenantPhone" required placeholder="(530) 555-0199">
         </div>
         <div>
@@ -185,7 +185,7 @@
         <div>
           <label>Inspection Package *</label>
           <select id="pkgSelect">
-            <option value="single_unit">Single-Unit CA Civil Code § 1941.1 Inspection — $175.00</option>
+            <option value="single_unit">Single-Unit Rental Inspection — $175.00</option>
             <option value="duplex">Duplex / 2-Unit Habitability Inspection — $295.00</option>
             <option value="triplex">Triplex / 3-Unit Habitability Inspection — $425.00</option>
           </select>
@@ -223,13 +223,13 @@
       <div class="clickwrap-box">
         <div class="terms-scroll">
           <strong>LANDLORD INSPECTION SERVICE AGREEMENT &amp; LIMITATION OF LIABILITY (v1.0)</strong><br>
-          1. <strong>Scope of Visual Inspection:</strong> Rental Compliance ("Company") conducts a non-invasive, visual walk-through documenting observable residential conditions referenced in California Civil Code § 1941.1. This service is not a municipal code enforcement ruling, structural engineering evaluation, environmental/mold lab test, or legal advice.<br>
-          2. <strong>Tenant Access &amp; CA Civil Code § 1954 Warranty:</strong> Client warrants that Client is the property owner or authorized managing agent and will serve at least twenty-four (24) hours' written notice of entry upon occupying tenants (or obtain direct tenant scheduling consent) in compliance with California Civil Code § 1954.<br>
+          1. <strong>Scope of Visual Inspection:</strong> Rental Compliance ("Company") conducts a non-invasive visual walk-through and photographic documentation of observable property conditions. This service is not a municipal code enforcement ruling, structural engineering evaluation, environmental or mold laboratory test, or legal advice.<br>
+          2. <strong>Tenant Access &amp; Scheduling:</strong> Client warrants that Client is the property owner or authorized managing agent and is responsible for arranging lawful access and coordinating the inspection appointment with any occupying tenant.<br>
           3. <strong>Limitation of Liability:</strong> To the maximum extent permitted by California law, Company's aggregate liability arising out of or relating to any inspection or report shall not exceed the inspection fee actually paid for the specific unit inspected.
         </div>
         <label class="checkbox-row">
           <input type="checkbox" id="agreeTerms" required>
-          <span>I have read and agree to the Landlord Inspection Service Agreement (v1.0), the <a href="terms.html" target="_blank">Website Terms of Use</a>, and the <a href="privacy.html" target="_blank">Privacy Policy</a>, and I warrant compliance with CA Civil Code § 1954 tenant notice rules.</span>
+          <span>I have read and agree to the Landlord Inspection Service Agreement (v1.0), the <a href="terms.html" target="_blank">Website Terms of Use</a>, and the <a href="privacy.html" target="_blank">Privacy Policy</a>.</span>
         </label>
       </div>
 
