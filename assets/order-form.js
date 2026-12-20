@@ -5,7 +5,7 @@
   const DRAFT_KEY = "rc_order_draft_v1";
   const $ = (id) => document.getElementById(id);
   const FIELDS = ["landlordName", "landlordEmail", "landlordPhone", "propAddress", "propCity", "propZip",
-                  "preferredStart", "tenantName", "tenantPhone", "pkgSelect", "accessNotes"];
+                  "preferredStart", "tenantName", "tenantPhone", "inspectionPurpose", "pkgSelect", "accessNotes"];
 
   function notice(msg, kind, html) {
     const el = $("orderNotice");
@@ -115,7 +115,7 @@
           tenant_name: $("tenantName").value.trim(),
           tenant_phone: $("tenantPhone").value.trim(),
           package_code: $("pkgSelect").value,
-          access_instructions: $("accessNotes").value.trim(),
+          access_instructions: ["Inspection purpose: " + $("inspectionPurpose").selectedOptions[0].text, $("accessNotes").value.trim()].filter(Boolean).join("\n"),
           agreement_accepted: true,
           agreement_version: "v1.0",
         },
@@ -167,10 +167,16 @@
       if (Array.isArray(data) && data.length) {
         const sel = $("pkgSelect"), current = sel.value;
         sel.innerHTML = "";
+        const packageNames = {
+          single_unit: "Single-Unit",
+          duplex: "Duplex (2 Units)",
+          triplex: "Triplex (3 Units)"
+        };
         data.forEach((p) => {
           const o = document.createElement("option");
           o.value = p.code;
-          o.textContent = p.label + " — " + window.RC.money(p.price_cents);
+          const label = packageNames[p.code] || p.label;
+          o.textContent = label + " — " + window.RC.money(p.price_cents);
           sel.appendChild(o);
         });
         if ([...sel.options].some((o) => o.value === current)) sel.value = current;
