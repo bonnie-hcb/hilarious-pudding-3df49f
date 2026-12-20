@@ -3,17 +3,14 @@ declare(strict_types=1);
 
 /**
  * Rental Compliance Inc. — IONOS Stripe webhook endpoint.
- *
  * Install at /public/api/stripe-webhook.php.
- * Keep secrets outside the public web root in /home/www/stripe-config.php:
- *   return [
- *     'stripe_secret_key' => 'sk_live_...',
- *     'stripe_webhook_secret' => 'whsec_...',
- *     'supabase_url' => 'https://PROJECT.supabase.co',
- *     'supabase_service_role_key' => '...',
- *   ];
- *
- * Never place secret values in this file or commit them to Git.
+ * Secrets belong in /home/www/stripe-config.php (outside /public):
+ * return [
+ *   'stripe_secret_key' => 'sk_live_...',
+ *   'stripe_webhook_secret' => 'whsec_...',
+ *   'supabase_url' => 'https://PROJECT.supabase.co',
+ *   'supabase_service_role_key' => '...',
+ * ];
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -66,12 +63,11 @@ function supabase_rpc(array $cfg, string $name, array $args): mixed {
     $base = (string)$cfg['supabase_url'];
     $key = (string)$cfg['supabase_service_role_key'];
     if ($base === '' || $key === '') throw new RuntimeException('Supabase server configuration is missing');
-    $result = http_json($base . '/rest/v1/rpc/' . rawurlencode($name), 'POST', [
+    return http_json($base . '/rest/v1/rpc/' . rawurlencode($name), 'POST', [
         'apikey: ' . $key,
         'Authorization: Bearer ' . $key,
         'Content-Type: application/json',
     ], json_encode($args, JSON_UNESCAPED_SLASHES));
-    return $result;
 }
 
 function stripe_get(array $cfg, string $path): array {
@@ -106,6 +102,137 @@ function uuid_or_null(mixed $value): ?string {
     return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) ? $value : null;
 }
 
+function record_charge_fee(array $cfg, array $charge, string $orderId, string $eventId): void {
+    $balanceId = $charge['balance_transaction'] ?? null;
+    if (is_array($balanceId)) $balance = $balanceId;
+    elseif (is_string($balanceId) && $balanceId !== '') {
+        $balance = stripe_get($cfg, '/balance_transactions/' . rawurlencode($balanceId));
+    } else return;
+
+    $fee = (int)($balance['fee'] ?? 0);
+    $currency = strtolower((string)($balance['currency'] ?? ''));
+    if ($fee <= 0 || $currency !== 'usd' || empty($balance['id'])) return;
+
+    supabase_rpc($cfg, 'service_record_stripe_adjustment_ledger', [
+        'p_entry_type' => 'processing_fee',
+        'p_amount_cents' => -abs($fee),
+        'p_currency' => $currency,
+        'p_occurred_at' => gmdate('c', (int)($balance['created'] ?? time())),
+        'p_source_reference' => 'fee:' . (string)$balance['id'],
+        'p_order_id' => $orderId,
+        'p_event_id' => $eventId,
+        'p_metadata' => [
+            'stripe_balance_transaction_id' => $balance['id'],
+            'stripe_charge_id' => $charge['id'] ?? null,
+            'fee_details' => $balance['fee_details'] ?? [],
+        ],
+    ]);
+}
+
+function handle_checkout(array $cfg, array $event, array $session): string {
+    if (($session['mode'] ?? '') !== 'payment') return 'ignored';
+    $paymentId = uuid_or_null($session['metadata']['payment_id'] ?? $session['client_reference_id'] ?? null);
+    $payment = supabase_rpc($cfg, 'service_find_payment', [
+        'p_payment' => $paymentId,
+        'p_session' => is_string($session['id'] ?? null) ? $session['id'] : null,
+        'p_intent' => null,
+    ]);
+    if (!is_array($payment) || empty($payment['id'])) return 'ignored';
+    if (!empty($payment['stripe_checkout_session_id']) &&
+        $payment['stripe_checkout_session_id'] !== ($session['id'] ?? null)) return 'ignored';
+
+    $intent = $session['payment_intent'] ?? null;
+    if (is_array($intent)) $intent = $intent['id'] ?? null;
+    $type = (string)$event['type'];
+    $target = match ($type) {
+        'checkout.session.completed' => (($session['payment_status'] ?? '') === 'paid' ? 'succeeded' : 'pending'),
+        'checkout.session.async_payment_succeeded' => 'succeeded',
+        'checkout.session.async_payment_failed' => 'failed',
+        'checkout.session.expired' => 'expired',
+        default => null,
+    };
+    if ($target === null) return 'ignored';
+
+    $details = [];
+    if ($target === 'succeeded') {
+        if (($session['currency'] ?? '') !== 'usd' || ($session['payment_status'] ?? '') !== 'paid') {
+            throw new RuntimeException('Checkout is not a confirmed paid USD session');
+        }
+        $details['amount_received_cents'] = (int)($session['amount_total'] ?? 0);
+    }
+    if (is_string($intent) && $intent !== '') $details['payment_intent_id'] = $intent;
+    supabase_rpc($cfg, 'service_apply_payment_status', [
+        'p_payment' => $payment['id'], 'p_status' => $target, 'p_details' => (object)$details,
+    ]);
+
+    if ($target !== 'succeeded') return 'processed';
+
+    $charge = null;
+    if (is_string($intent) && $intent !== '') {
+        $pi = stripe_get($cfg, '/payment_intents/' . rawurlencode($intent) . '?expand[]=latest_charge');
+        $latest = $pi['latest_charge'] ?? null;
+        if (is_array($latest)) $charge = $latest;
+        elseif (is_string($latest) && $latest !== '') $charge = stripe_get($cfg, '/charges/' . rawurlencode($latest));
+    }
+
+    $amount = (int)($session['amount_total'] ?? 0);
+    $reference = is_array($charge) && !empty($charge['id']) ? (string)$charge['id'] : (string)$session['id'];
+    supabase_rpc($cfg, 'service_record_stripe_payment_ledger', [
+        'p_order_id' => $payment['order_id'],
+        'p_amount_cents' => $amount,
+        'p_currency' => (string)$session['currency'],
+        'p_occurred_at' => gmdate('c', (int)($charge['created'] ?? $event['created'] ?? time())),
+        'p_source_reference' => $reference,
+        'p_event_id' => (string)$event['id'],
+    ]);
+
+    if (is_array($charge)) record_charge_fee($cfg, $charge, (string)$payment['order_id'], (string)$event['id']);
+    return 'processed';
+}
+
+function handle_refund(array $cfg, array $event, array $charge): string {
+    $intent = $charge['payment_intent'] ?? null;
+    if (is_array($intent)) $intent = $intent['id'] ?? null;
+    if (!is_string($intent) || $intent === '') return 'ignored';
+
+    $payment = supabase_rpc($cfg, 'service_find_payment', [
+        'p_payment' => null, 'p_session' => null, 'p_intent' => $intent,
+    ]);
+    if (!is_array($payment) || empty($payment['id']) || empty($payment['order_id'])) return 'ignored';
+
+    $refunds = $charge['refunds']['data'] ?? [];
+    foreach ($refunds as $refund) {
+        if (!is_array($refund) || empty($refund['id'])) continue;
+        $refundAmount = (int)($refund['amount'] ?? 0);
+        if ($refundAmount <= 0 || strtolower((string)($refund['currency'] ?? '')) !== 'usd') continue;
+        supabase_rpc($cfg, 'service_record_stripe_adjustment_ledger', [
+            'p_entry_type' => 'refund',
+            'p_amount_cents' => -abs($refundAmount),
+            'p_currency' => 'usd',
+            'p_occurred_at' => gmdate('c', (int)($refund['created'] ?? $event['created'] ?? time())),
+            'p_source_reference' => 'refund:' . (string)$refund['id'],
+            'p_order_id' => $payment['order_id'],
+            'p_event_id' => (string)$event['id'],
+            'p_metadata' => [
+                'stripe_refund_id' => $refund['id'],
+                'stripe_charge_id' => $charge['id'] ?? null,
+                'reason' => $refund['reason'] ?? null,
+            ],
+        ]);
+    }
+
+    // Partial refunds are posted to the ledger but do not falsely mark the whole
+    // order payment as refunded. Only a complete refund changes payment status.
+    $fullyRefunded = !empty($charge['refunded']) &&
+        (int)($charge['amount_refunded'] ?? 0) >= (int)($charge['amount'] ?? PHP_INT_MAX);
+    if ($fullyRefunded) {
+        supabase_rpc($cfg, 'service_apply_payment_status', [
+            'p_payment' => $payment['id'], 'p_status' => 'refunded', 'p_details' => (object)[],
+        ]);
+    }
+    return 'processed';
+}
+
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') reply(405, ['error' => 'Method not allowed']);
 
 $cfg = load_config();
@@ -129,83 +256,15 @@ try {
     $object = $event['data']['object'] ?? [];
     $outcome = 'ignored';
 
-    // Re-use the existing server-side payment lookup and forward-only payment-state RPCs.
-    if (str_starts_with($type, 'checkout.session.') && is_array($object) && ($object['mode'] ?? '') === 'payment') {
-        $paymentId = uuid_or_null($object['metadata']['payment_id'] ?? $object['client_reference_id'] ?? null);
-        $payment = supabase_rpc($cfg, 'service_find_payment', [
-            'p_payment' => $paymentId,
-            'p_session' => is_string($object['id'] ?? null) ? $object['id'] : null,
-            'p_intent' => null,
-        ]);
-        if (is_array($payment) && !empty($payment['id'])) {
-            $intent = $object['payment_intent'] ?? null;
-            if (is_array($intent)) $intent = $intent['id'] ?? null;
-            $target = match ($type) {
-                'checkout.session.completed' => (($object['payment_status'] ?? '') === 'paid' ? 'succeeded' : 'pending'),
-                'checkout.session.async_payment_succeeded' => 'succeeded',
-                'checkout.session.async_payment_failed' => 'failed',
-                'checkout.session.expired' => 'expired',
-                default => null,
-            };
-            if ($target !== null) {
-                $details = [];
-                if ($target === 'succeeded') {
-                    if (($object['currency'] ?? '') !== 'usd' || ($object['payment_status'] ?? '') !== 'paid') {
-                        throw new RuntimeException('Successful checkout did not confirm a paid USD session');
-                    }
-                    $details['amount_received_cents'] = (int)($object['amount_total'] ?? 0);
-                }
-                if (is_string($intent) && $intent !== '') $details['payment_intent_id'] = $intent;
-                supabase_rpc($cfg, 'service_apply_payment_status', [
-                    'p_payment' => $payment['id'],
-                    'p_status' => $target,
-                    'p_details' => (object)$details,
-                ]);
-
-                // Record the verified gross payment once. The SQL function protects
-                // against webhook retries using Stripe's stable charge/payment reference.
-                if ($target === 'succeeded') {
-                    $chargeId = null;
-                    if (is_string($intent) && $intent !== '') {
-                        $pi = stripe_get($cfg, '/payment_intents/' . rawurlencode($intent) . '?expand[]=latest_charge');
-                        $latestCharge = $pi['latest_charge'] ?? null;
-                        $chargeId = is_array($latestCharge) ? ($latestCharge['id'] ?? null) : $latestCharge;
-                    }
-                    $reference = is_string($chargeId) && $chargeId !== '' ? $chargeId : (string)$object['id'];
-                    supabase_rpc($cfg, 'service_record_stripe_payment_ledger', [
-                        'p_order_id' => $payment['order_id'],
-                        'p_amount_cents' => (int)($object['amount_total'] ?? 0),
-                        'p_currency' => (string)($object['currency'] ?? ''),
-                        'p_occurred_at' => gmdate('c', (int)($event['created'] ?? time())),
-                        'p_source_reference' => $reference,
-                        'p_event_id' => (string)$event['id'],
-                    ]);
-                }
-                $outcome = 'processed';
-            }
-        }
+    if (str_starts_with($type, 'checkout.session.') && is_array($object)) {
+        $outcome = handle_checkout($cfg, $event, $object);
+    } elseif ($type === 'charge.refunded' && is_array($object)) {
+        $outcome = handle_refund($cfg, $event, $object);
     }
 
-    // Refund state is reflected in the payment record. Detailed refund and fee
-    // ledger entries are deliberately handled by the dedicated accounting RPC.
-    if ($type === 'charge.refunded' && is_array($object)) {
-        $intent = $object['payment_intent'] ?? null;
-        if (is_array($intent)) $intent = $intent['id'] ?? null;
-        if (is_string($intent) && $intent !== '') {
-            $payment = supabase_rpc($cfg, 'service_find_payment', [
-                'p_payment' => null, 'p_session' => null, 'p_intent' => $intent,
-            ]);
-            if (is_array($payment) && !empty($payment['id'])) {
-                supabase_rpc($cfg, 'service_apply_payment_status', [
-                    'p_payment' => $payment['id'], 'p_status' => 'refunded', 'p_details' => (object)[],
-                ]);
-                $outcome = 'processed';
-            }
-        }
-    }
-
-    // Idempotency for gross payments is enforced by the ledger unique key. Stripe
-    // retries receive 200 after a successfully handled event.
+    // Payouts are intentionally not posted as deposits: doing so alongside gross
+    // payments and fees would double-count activity until a Stripe clearing account
+    // is implemented in the accounting model.
     reply(200, ['received' => true, 'status' => $outcome, 'event_id' => $event['id']]);
 } catch (Throwable $error) {
     error_log('Rental Compliance Stripe webhook processing failed: ' . $error->getMessage());
