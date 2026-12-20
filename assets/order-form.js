@@ -3,6 +3,8 @@
 (function () {
   const { sb, startCheckout } = window.RC;
   const DRAFT_KEY = "rc_order_draft_v1";
+  const EXPECTED_PRICES = { single_unit: 17500, duplex: 29500, triplex: 42500 };
+  let pricingReady = false;
   const $ = (id) => document.getElementById(id);
   const FIELDS = ["landlordName", "landlordEmail", "landlordPhone", "propAddress", "propCity", "propZip",
                   "preferredStart", "tenantName", "tenantPhone", "inspectionPurpose", "pkgSelect", "accessNotes"];
@@ -88,6 +90,7 @@
 
   window.handleOrderSubmit = async function (e) {
     e.preventDefault();
+    if (!pricingReady) return notice("Checkout is paused until live package prices are verified. Please call or text 530-250-9904.", "error");
     if (!$("agreeTerms").checked) return notice("Please accept the Service Agreement to continue.", "error");
     const zip = $("propZip").value.trim();
     if (zip && !/^9[0-6]\d{3}(-\d{4})?$/.test(zip)) return notice("Please enter a valid California ZIP code.", "error");
@@ -161,27 +164,37 @@
     if (restored && user) {
       notice("Your email is confirmed and your order details were restored. Review them, accept the agreement, and continue to checkout.");
     }
-    // Keep package labels in sync with the live price list (display only; server sets the charged price).
+    // Verify database prices before allowing checkout; the server remains the source of charged amounts.
     try {
-      const { data } = await sb.from("inspection_packages").select("code,label,price_cents").eq("active", true).order("sort_order");
-      if (Array.isArray(data) && data.length) {
+      const { data, error } = await sb.from("inspection_packages")
+        .select("code,label,price_cents").eq("active", true).order("sort_order");
+      const expectedCodes = Object.keys(EXPECTED_PRICES);
+      const byCode = new Map((data || []).map((p) => [p.code, p]));
+      const valid = !error && expectedCodes.every((code) =>
+        byCode.has(code) && Number(byCode.get(code).price_cents) === EXPECTED_PRICES[code]);
+      if (!valid) {
+        pricingReady = false;
+        $("orderSubmitBtn").disabled = true;
+        notice("Online checkout is paused until live package prices are confirmed as $175 Single-Unit, $295 Duplex, and $425 Triplex. Please call or text 530-250-9904.", "warn");
+      } else {
         const sel = $("pkgSelect"), current = sel.value;
+        const names = { single_unit: "Single-Unit", duplex: "Duplex (2 Units)", triplex: "Triplex (3 Units)" };
         sel.innerHTML = "";
-        const packageNames = {
-          single_unit: "Single-Unit",
-          duplex: "Duplex (2 Units)",
-          triplex: "Triplex (3 Units)"
-        };
-        data.forEach((p) => {
+        expectedCodes.forEach((code) => {
           const o = document.createElement("option");
-          o.value = p.code;
-          const label = packageNames[p.code] || p.label;
-          o.textContent = label + " — " + window.RC.money(p.price_cents);
+          o.value = code;
+          o.textContent = names[code] + " — " + window.RC.money(EXPECTED_PRICES[code]);
           sel.appendChild(o);
         });
         if ([...sel.options].some((o) => o.value === current)) sel.value = current;
+        pricingReady = true;
+        $("orderSubmitBtn").disabled = false;
       }
-    } catch (e) {}
+    } catch (e) {
+      pricingReady = false;
+      $("orderSubmitBtn").disabled = true;
+      notice("We could not verify current package prices, so checkout is paused. Please call or text 530-250-9904.", "warn");
+    }
   });
   sb.auth.onAuthStateChange(() => renderAccount());
 })();
