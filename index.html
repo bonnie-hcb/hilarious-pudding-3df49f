@@ -19,20 +19,31 @@
   }
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.5; }
-  header { background: var(--primary-dark); color: #fff; padding: 16px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .site-header { background: #050b1d; color: #fff; padding: 17px 5.2% 14px; border-bottom: 1px solid rgba(255,255,255,.12); }
+  .header-top { display:flex; align-items:center; justify-content:space-between; gap:18px; flex-wrap:wrap; }
+  .header-actions { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap; }
   .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; }
-  .brand-badge { background: var(--accent); color: #fff; font-weight: 800; padding: 7px 11px; border-radius: 7px; font-size: 15px; }
+  .brand-badge { background: var(--accent); color: #fff; font-weight: 800; padding: 9px 12px; border-radius: 9px; font-size: 16px; }
   .brand h1 { margin: 0; font-size: 19px; }
   .brand small { display: block; color: #cbd5e1; font-size: 11px; }
-  nav { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-  nav a { color: #e2e8f0; text-decoration: none; font-size: 13px; font-weight: 600; }
-  nav a:hover { color: #fff; }
-  .nav-cta { background: rgba(255,255,255,0.14); padding: 8px 14px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.25); color: #fff; }
-  .hero { background: linear-gradient(135deg, #093256 0%, #0f4c81 100%); color: #fff; padding: 48px 20px; text-align: center; }
-  .hero h2 { margin: 0 auto 12px; max-width: 760px; font-size: 32px; line-height: 1.2; }
-  .hero p { margin: 0 auto 24px; max-width: 660px; color: #e2e8f0; font-size: 16px; }
-  .hero-badges { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 12px; font-weight: 700; }
-  .hero-badges span { background: rgba(255,255,255,0.12); padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); }
+  nav { display: flex; gap: 25px; align-items: center; flex-wrap: wrap; padding-top:17px; }
+  nav a { color: #f1f5f9; text-decoration: none; font-size: 14px; font-weight: 650; }
+  nav a:hover { color: #93c5fd; }
+  .nav-cta { background: #075be8; padding: 11px 17px; border-radius: 10px; color: #fff; text-decoration:none; font-weight:700; box-shadow:0 5px 16px rgba(0,70,220,.22); }
+  .login-link { background:#fff; color:#111827; padding:11px 17px; border-radius:10px; text-decoration:none; font-weight:700; }
+  .phone-link { color:#fff; text-decoration:none; font-weight:700; font-size:13px; padding:8px 5px; }
+  .hero { background: radial-gradient(ellipse at 82% 35%, #0754d8 0%, #082d77 42%, #06152f 100%); color: #fff; padding: 70px 5.2% 76px; text-align: left; min-height:500px; display:flex; align-items:center; }
+  .hero-inner { width:100%; max-width:1250px; margin:0 auto; }
+  .hero-eyebrow { display:inline-flex; gap:10px; align-items:center; background:rgba(18,100,235,.55); border:1px solid rgba(147,197,253,.4); color:#eaf2ff; padding:8px 15px; border-radius:999px; font-size:13px; font-weight:700; margin-bottom:22px; }
+  .hero-eyebrow span { opacity:.8; }
+  .hero h2 { margin: 0 0 16px; max-width: 1120px; font-size: clamp(36px,5vw,58px); line-height: 1.04; letter-spacing:-1.8px; }
+  .hero p { margin: 0 0 30px; max-width: 850px; color: #e2e8f0; font-size: clamp(17px,1.8vw,21px); line-height:1.55; }
+  .hero-badges { display: flex; justify-content: flex-start; gap: 12px; flex-wrap: wrap; font-size: 14px; font-weight: 700; margin-bottom:34px; }
+  .hero-badges span { background: rgba(255,255,255,0.09); padding: 11px 15px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18); }
+  .hero-actions { display:flex; gap:14px; flex-wrap:wrap; }
+  .hero-primary,.hero-secondary { display:inline-flex; align-items:center; padding:15px 22px; border-radius:11px; text-decoration:none; font-weight:800; font-size:16px; }
+  .hero-primary { background:#10b981; color:#fff; }
+  .hero-secondary { background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.2); }
   .container { max-width: 1040px; margin: 0 auto; padding: 32px 16px; }
   .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-bottom: 32px; }
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
@@ -53,35 +64,55 @@
   .btn[disabled] { opacity: 0.6; cursor: wait; }
   footer { background: #0f172a; color: #cbd5e1; padding: 28px 20px; text-align: center; font-size: 12px; margin-top: 40px; }
   footer a { color: #34d399; text-decoration: none; margin: 0 8px; }
+  @media (max-width:700px) {
+    .site-header { padding:15px 18px; }
+    .header-actions { justify-content:flex-start; }
+    .phone-link { width:100%; }
+    nav { gap:14px; padding-top:15px; }
+    .hero { min-height:0; padding:52px 22px 58px; }
+    .hero h2 { letter-spacing:-.8px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <a href="index.html" class="brand">
-    <div class="brand-badge">RC</div>
-    <div>
-      <h1>Rental Compliance</h1>
-      <small>California Habitability Inspection &amp; Documentation</small>
+<header class="site-header">
+  <div class="header-top">
+    <a href="index.html" class="brand">
+      <div class="brand-badge">RC</div>
+      <div>
+        <h1>Rental Compliance Inc.</h1>
+        <small>California Rental Inspections &amp; Visual Documentation</small>
+      </div>
+    </a>
+    <div class="header-actions">
+      <a class="phone-link" href="tel:+15302509904">Call / SMS: 530-250-9904</a>
+      <a href="orders.html" class="login-link">Log In</a>
+      <a href="https://app.rentalcomplianceinc.com" class="nav-cta">Inspector / Admin Login →</a>
     </div>
-  </a>
+  </div>
   <nav>
     <a href="#how-it-works">How It Works</a>
     <a href="#order">Order Inspection</a>
     <a href="orders.html">My Orders</a>
     <a href="terms.html">Terms of Use</a>
     <a href="privacy.html">Privacy Policy</a>
-    <a href="https://app.rentalcomplianceinc.com" class="nav-cta">Inspector / Admin Login →</a>
   </nav>
 </header>
 
 <section class="hero">
-  <h2>Documented California Habitability Compliance — Delivered Fast.</h2>
-  <p>Standardized 10-point CA Civil Code § 1941.1 visual walk-throughs with GPS-stamped photography, Civil Code § 1954 tenant scheduling logs, and QA-reviewed PDF reports.</p>
-  <div class="hero-badges">
-    <span>CA Civil Code § 1941.1 Checklist</span>
-    <span><a href="/certify.html" style="color:inherit;text-decoration:none;">Certified Field Inspectors (CFI)</a></span>
-    <span>Wide + Detail Photo Evidence</span>
-    <span>QA-Reviewed PDF Reports</span>
+  <div class="hero-inner">
+    <div class="hero-eyebrow">California Landlords &amp; Property Managers <span>•</span> Move-In, Move-Out &amp; Routine / Annual</div>
+    <h2>Documented California Rental Inspections — Delivered Fast.</h2>
+    <p>Move-In, Move-Out, and Routine / Annual walkthroughs with photos, notes, and Client Portal PDF reports for California landlords and property managers—built for private record-keeping.</p>
+    <div class="hero-badges">
+      <span>Move-In • Move-Out • Routine/Annual</span>
+      <span>Visual Walkthrough &amp; Photo Logs</span>
+      <span>Client Portal PDF Reports</span>
+    </div>
+    <div class="hero-actions">
+      <a class="hero-primary" href="#order">Order an Inspection</a>
+      <a class="hero-secondary" href="#how-it-works">See How It Works</a>
+    </div>
   </div>
 </section>
 
