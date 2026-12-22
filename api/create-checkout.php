@@ -93,7 +93,7 @@ if (!$cfg['stripe_secret_key'] || !$cfg['supabase_url'] || !$cfg['supabase_servi
         'error' => 'Online payment is not enabled yet. Your order is saved as unpaid and will not be dispatched until payment is received.',
     ]);
 }
-$authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+$authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
 if (!preg_match('/^Bearer\s+(.+)$/i', $authorization, $match)) respond(401, ['code' => 'UNAUTHENTICATED', 'error' => 'Please sign in again.']);
 
 try {
